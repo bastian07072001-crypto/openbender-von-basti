@@ -10,9 +10,11 @@
 const STORAGE_KEY = 'openbender.autosave';
 
 export class Autosave {
-    constructor(getData, delayMs = 500) {
+    // onSaved(data): zusätzlich speichern (offene Baustelle), liefert evtl. ein Promise
+    constructor(getData, delayMs = 500, onSaved = null) {
         this.getData = getData;
         this.delayMs = delayMs;
+        this.onSaved = onSaved;
         this.timer = null;
     }
 
@@ -26,8 +28,15 @@ export class Autosave {
     saveNow() {
         clearTimeout(this.timer);
         this.timer = null;
+        const data = this.getData();
+        Autosave.write(data);
+        return this.onSaved ? Promise.resolve(this.onSaved(data)) : Promise.resolve();
+    }
+
+    // Nur den Browser-Zwischenstand schreiben (z.B. nach dem Öffnen einer Baustelle)
+    static write(data) {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(this.getData()));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         } catch (e) {
             // Kein Speicher verfügbar – Autosave ist nur eine Komfortfunktion
         }

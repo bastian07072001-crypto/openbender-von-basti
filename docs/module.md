@@ -255,7 +255,7 @@ Zahlen kommen als `Number` zurück, `check` als `true` oder `false`.
 
 Ein Projekt ist eine Sammlung von **Ausmassen** (Leiste links). Jedes Ausmass hat eine Art: „Blechprofil“ (Grundart von OpenBender) oder eine Dokumentart eines Moduls, z.B. ein Blindpaneel. Tabs, Toolbar, PDF und DXF richten sich nach dem aktiven Ausmass; ein Klick auf eine Karte der Leiste wechselt auch die Art.
 
-- **Neu** (Toolbar) beginnt ein neues Projekt und fragt, womit es beginnt.
+- **Neu** (Toolbar) beginnt ein neues Projekt und fragt, womit es beginnt. Mit der Baustellen-Übersicht (Startseite, alles ausser ERP-Betrieb) legt „Neu“ stattdessen eine neue Baustelle an; sie beginnt mit einem Blechprofil.
 - **+ Neues Blech** (Leiste) fügt dem Projekt eines hinzu und fragt nach der Art.
 - Gibt es keine Modul-Dokumentarten, heisst der Knopf ebenfalls „+ Neues Blech“, und beide legen ohne Dialog ein Blechprofil an.
 

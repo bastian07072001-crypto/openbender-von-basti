@@ -13,7 +13,7 @@
     <meta name="author" content="Nicolas Bühler">
     <meta name="description" content="Ein browserbasierter Editor für Blechprofile — Profile zeichnen, Längen und Winkel exakt bearbeiten, Projekt-Daten und Zuschnitt-Liste erfassen,in 3D anschauen und als massgenaues DXF oder PDF Rüstauftrag ausgeben.">
 
-    <link rel="stylesheet" href="css/styles.css?v=0.26.2">
+    <link rel="stylesheet" href="css/styles.css?v=0.26.3">
 
     <!-- jsPDF für die PDF-Erstellung -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -39,9 +39,32 @@
 </head>
 
 
-<body data-tab="profile">
+<body data-tab="profile" class="baustellen-offen">
+    <!-- Baustellen-Übersicht (BaustellenController): Startseite, deckt die Oberfläche ab,
+         bis eine Baustelle angelegt oder gewählt ist. Im ERP-Betrieb ausgeblendet. -->
+    <div id="baustellen" class="baustellen" role="dialog" aria-label="Baustellen">
+        <header class="bs-kopf">
+            <h1>🏗️ Baustellen <span class="bs-anzahl"></span></h1>
+            <div class="bs-aktionen">
+                <button type="button" class="bs-btn bs-btn-neu" data-bs="neu">+ Neue Baustelle</button>
+                <button type="button" class="bs-btn" data-bs="datei" title="Projektdatei (.json) als neue Baustelle öffnen oder eine Baustellen-Sicherung einlesen">📂 Datei öffnen</button>
+                <button type="button" class="bs-btn" data-bs="sichern" title="Alle Baustellen in eine Datei sichern">💾 Alle sichern</button>
+            </div>
+            <input type="file" class="bs-datei" accept=".json,application/json" hidden>
+        </header>
+        <div class="bs-inhalt">
+            <input type="search" class="bs-suche" placeholder="Baustelle suchen …" autocomplete="off" hidden>
+            <div class="bs-liste"><div class="bs-leer"><p>Baustellen werden geladen …</p></div></div>
+            <p class="bs-hinweis">Die Baustellen sind auf diesem Gerät gespeichert, jede Änderung automatisch.
+                Tipp fürs iPad: OpenBender über „Teilen → Zum Home-Bildschirm“ starten, dann löscht Safari die Daten nicht.
+                Ab und zu „💾 Alle sichern“ und die Datei in „Dateien“ oder OneDrive ablegen.</p>
+        </div>
+    </div>
+
     <!-- Haupt-Navigation oben -->
     <nav class="main-tabs">
+        <!-- Zurück zur Baustellen-Übersicht, darunter der Name der offenen Baustelle -->
+        <button id="btn-baustellen" class="bs-knopf" title="Zurück zur Übersicht aller Baustellen"><span class="bs-knopf-titel">🏠<span class="bs-knopf-wort"> Baustellen</span></span><span class="bs-knopf-name"></span></button>
         <!-- lbl-long / lbl-short: volle Beschriftung, auf dem Handy die kurze -->
         <button id="tab-btn-profile" title="Strg+1" class="main-tab-btn active"><span class="lbl-long">📐 Profil zeichnen</span><span class="lbl-short">📐 Profil</span></button>
         <button id="tab-btn-cutlist" title="Strg+2" class="main-tab-btn"><span class="lbl-long">📋 Stückliste & Projekt</span><span class="lbl-short">📋 Liste</span></button>

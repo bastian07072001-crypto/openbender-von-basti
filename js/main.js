@@ -43,6 +43,8 @@ import { MassZonen, offeneLaengen, schenkelName } from './skizze/MassZonen.js';
 import { buildProfile } from './modules/ModuleData.js';
 import { SkizzeEinfuegen } from './skizze/SkizzeEinfuegen.js';
 import { ANGLE_MODE_EVENT } from './utils/AngleMode.js';
+import { BaustellenController } from './controllers/BaustellenController.js';
+import { BaustellenSpeicher } from './storage/BaustellenSpeicher.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('canvas');
@@ -145,6 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Modul-Tab ('mod-…', siehe ModuleUI.addTab)
     let currentTab = 'profile';
     let moduleHost = null;
+    // Baustellen-Übersicht (js/controllers/BaustellenController.js), nicht im ERP-Betrieb
+    let baustellen = null;
     // Änderungen seit dem letzten Speichern oder Öffnen (Rückfrage bei „Neu“) und
     // Name der offenen Datei – beides steht im Fenstertitel (auf dem Handy: Punkt am Menüknopf)
     let ungespeichert = false;
@@ -800,6 +804,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnNew = document.getElementById('btn-new');
         if (btnNew) {
             btnNew.addEventListener('click', async () => {
+                if (baustellen) {
+                    await baustellen.zeigen();
+                    baustellen.neuAnlegen();
+                    return;
+                }
                 if (ungespeichert && moduleHost && !(await moduleHost.ui.confirm('Neues Projekt beginnen?',
                     'Das ganze Projekt (alle Profile bzw. Ausmasse, Stücklisten und Projektdaten) wird geleert. Was seit dem letzten Speichern geändert wurde, geht verloren.'))) return;
                 const types = alleArten();
@@ -1077,6 +1086,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const projectFileData = () => projectStore.toFile(projectController.getFormData());
+        // Geöffnete Datei (Öffnen, Datei-Browser): mit Baustellen eine neue Baustelle,
+        // die offene bleibt unverändert
+        const dateiOeffnen = (data, name) => (baustellen ? baustellen.dateiAlsBaustelle(data, name) : applyLoadedData(data, name));
         const classicSave = () => {
             JSONExporter.download(projectFileData());
             setUngespeichert(false);
@@ -1100,7 +1112,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Datei-Browser im Speicherordner (nur mit Ordnerzugriff, Chrome/Edge am PC)
         fileBrowser = new FileBrowserController({
             getSaveContent: () => ({ json: JSON.stringify(projectFileData(), null, 2), suggestedName: suggestedFileName() }),
-            onOpen: (data, name) => applyLoadedData(data, name),
+            onOpen: (data, name) => dateiOeffnen(data, name),
             onSaved: (name) => { dokName = name; setUngespeichert(false); },
             // Vorschau für Dateien einer Modul-Dokumentart (api.documents.addType({ preview }))
             preview: (data) => {
@@ -1603,7 +1615,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (btnImportJson && fileInputJson) {
             btnImportJson.addEventListener('click', async () => {
-                if (ungespeichert && moduleHost && !(await moduleHost.ui.confirm('Andere Datei öffnen?',
+                if (!baustellen && ungespeichert && moduleHost && !(await moduleHost.ui.confirm('Andere Datei öffnen?',
                     'Profil, Stückliste und Projektdaten werden ersetzt. Was seit dem letzten Speichern geändert wurde, geht verloren.'))) return;
                 if (erp) erpOeffnenDialog();
                 else if (FolderStorage.isSupported()) fileBrowser.open('open');
@@ -1619,7 +1631,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         alert('Fehler beim Laden der Datei: ' + err.message);
                         return;
                     }
-                    applyLoadedData(data, file.name);
+                    dateiOeffnen(data, file.name);
                 });
             });
         }
@@ -1987,7 +1999,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Autosave: bei jeder Profiländerung und jeder Eingabe in Stückliste /
     // Projektdaten, zusätzlich beim Verlassen der Seite.
-    const autosave = new Autosave(() => projectStore.toFile(projectController.getFormData()));
+    // Mit Baustellen schreibt er zusätzlich in die offene Baustelle (Gerät, IndexedDB)
+    const autosave = new Autosave(() => projectStore.toFile(projectController.getFormData()), 500,
+        (data) => (baustellen ? baustellen.schreiben(data) : null));
     // Jede Änderung am Dokument: Autosave planen und Module informieren
     // (Ereignis document:changed, siehe docs/module.md)
     const markChanged = () => {
@@ -2202,11 +2216,52 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewCutlistEl) ['input', 'change', 'click'].forEach(type => viewCutlistEl.addEventListener(type, () => profileList.schedule()));
     // Die Dokumentart des wiederhergestellten Stands gehört evtl. zu einem
     // Modul – erst nach dem Laden der Module setzen
+    // Baustellen-Übersicht: erscheint beim Start sofort (index.html), die Liste
+    // kommt nach dem Laden der Module (Bleche von Modul-Arten sind erst dann bearbeitbar)
+    const baustellenEl = document.getElementById('baustellen');
+    if (baustellenEl) {
+        if (!ErpStorage.isActive() && BaustellenSpeicher.verfuegbar()) {
+            const knopfName = document.querySelector('#btn-baustellen .bs-knopf-name');
+            baustellen = new BaustellenController({
+                ui: moduleHost.ui,
+                stand: () => projectFileData(),
+                laden: (data, name) => {
+                    applyLoadedData(data, name);
+                    if (fileBrowser) fileBrowser.forgetDocument();
+                    switchTab(homeTab());
+                },
+                neu: (name) => {
+                    newDocument('profile');
+                    projectController.setFormData({ ...projectController.getFormData(), projectName: name });
+                },
+                projektName: (name) => {
+                    projectController.setFormData({ ...projectController.getFormData(), projectName: name });
+                    markChanged();
+                },
+                sichern: () => autosave.saveNow(),
+                lokalMerken: (data) => Autosave.write(data),
+                geoeffnet: (name) => {
+                    dokName = name;
+                    dokStatus();
+                    if (knopfName) knopfName.textContent = name;
+                }
+            });
+            const neuKnopf = document.querySelector('#mobile-menu [data-click="btn-new"]');
+            if (neuKnopf) neuKnopf.textContent = 'Neue Baustelle …';
+            const btnNewEl = document.getElementById('btn-new');
+            if (btnNewEl) btnNewEl.title = 'Neue Baustelle anlegen (Alt+N)';
+        } else {
+            baustellenEl.classList.add('hidden');
+            document.body.classList.remove('baustellen-offen');
+        }
+    }
+
     moduleHost.loadAll().then(() => {
         moduleStart = true;
         if (ausmasseAufteilen()) markChanged();
         aktivenEintragPruefen();
         if (erpStart) erpStart();
+        if (baustellen) baustellen.start(Autosave.load(), restoredSomething);
     });
 
     // Eigene Profilvorlagen (📐 Vorlagen, js/templates)
@@ -2238,7 +2293,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (restoredSomething && !ErpStorage.isActive()) {
+    if (restoredSomething && !ErpStorage.isActive() && !baustellen) {
         Toast.show('Letzter Stand wurde wiederhergestellt.', 'info');
     }
 
