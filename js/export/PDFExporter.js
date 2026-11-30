@@ -1,6 +1,7 @@
 import { DXFExporter } from './DXFExporter.js';
 import { Geometry } from '../utils/Geometry.js';
 import { DimensionLayout } from '../utils/DimensionLayout.js';
+import { AngleMode } from '../utils/AngleMode.js';
 import { fmtMm, fmtM, fmtLen, posFarbeRgb, posName, describeLanes, describeSections, describeSheetLanes, formatDate, coilsSummary, itemShapes, pieceKey, listGroups, ERP_FEATURES_ENABLED } from '../controllers/CuttingController.js';
 
 // Muss zum gleichnamigen Wert in CanvasRenderer.js / Preview3DController.js
@@ -12,6 +13,8 @@ const HEM_FOLD_OFFSET_MM = 2.5;
 // Schenkel, die sich beide gegenseitig als Vorgänger-Linie nehmen) – siehe
 // CanvasRenderer.js. Muss zum gleichnamigen Wert dort passen.
 const PEAK_ROUNDING_RADIUS_MM = 1.5;
+// Hinweis "Biegewinkel über dem Maximum der Abkantbank" (Text und Legende)
+const WARN_TEXT = [192, 57, 43];
 
 export class PDFExporter {
     // cuttingData: CuttingController.getPdfData() – ergänzt eine Seite mit
@@ -645,6 +648,7 @@ export class PDFExporter {
 
         const LENGTH_COLOR = [0, 125, 0];
         const ANGLE_COLOR = [211, 84, 0];
+        const WARN_COLOR = WARN_TEXT; // Biegewinkel über dem Maximum der Abkantbank
 
         const polyline = (pts, color) => {
             doc.setDrawColor(color[0], color[1], color[2]);
@@ -669,19 +673,23 @@ export class PDFExporter {
         });
 
         layout.angles.forEach(angle => {
-            if (angle.arc) polyline(angle.arc, ANGLE_COLOR);
-            if (angle.square) polyline(angle.square, ANGLE_COLOR);
-            if (angle.leader) polyline(angle.leader, ANGLE_COLOR);
+            const color = angle.warn ? WARN_COLOR : ANGLE_COLOR;
+            if (angle.arc) polyline(angle.arc, color);
+            if (angle.ext) polyline(angle.ext, color);
+            if (angle.square) polyline(angle.square, color);
+            if (angle.leader) polyline(angle.leader, color);
         });
 
         doc.setFontSize(FONT_SIZE);
         doc.setFont('helvetica', 'bold');
         layout.labels.forEach(label => {
             if (label.hitOnly) return;
-            const color = label.type === 'angle' ? ANGLE_COLOR : LENGTH_COLOR;
+            const color = label.type === 'angle' ? (label.warn ? WARN_COLOR : ANGLE_COLOR) : LENGTH_COLOR;
             doc.setTextColor(color[0], color[1], color[2]);
             doc.text(label.text, toPdfX(label.x), toPdfY(label.y), { align: 'center', baseline: 'middle' });
         });
+
+        return { hasAngles: layout.angles.length > 0, warn: layout.angles.some(a => a.warn) };
     }
 
     static extent(points) {
@@ -848,6 +856,24 @@ export class PDFExporter {
             // 5. Bemaßung: gleiche Platzierung wie im 2D-Editor (siehe
             // DimensionLayout), Größen hier in Papier-mm, umgerechnet in
             // Profil-mm (÷ scale).
-            this.drawDimensionsPdf(doc, profile, scale, toPdfX, toPdfY);
+            const dims = this.drawDimensionsPdf(doc, profile, scale, toPdfX, toPdfY);
+
+            // 6. Legende zu den Winkeln unten links im Rahmen
+            const legend = [];
+            if (dims.hasAngles) {
+                legend.push(AngleMode.isBend()
+                    ? 'Winkel = Biegewinkel (0° = gerade, 90° = rechtwinklig)'
+                    : 'Winkel = Innenwinkel zwischen den Schenkeln');
+            }
+            if (dims.warn) legend.push(`Rot: Biegewinkel über ${AngleMode.get().maxBend}°, vorbiegen und zudrücken`);
+            if (legend.length) {
+                doc.setFontSize(7);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(110, 110, 110);
+                legend.forEach((line, i) => {
+                    if (i === 1) doc.setTextColor(WARN_TEXT[0], WARN_TEXT[1], WARN_TEXT[2]);
+                    doc.text(line, bounds.x + 3, bounds.y + bounds.height - 3 - (legend.length - 1 - i) * 3.2);
+                });
+            }
     }
 }

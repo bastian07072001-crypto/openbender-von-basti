@@ -1,3 +1,4 @@
+import { AngleMode } from '../utils/AngleMode.js';
 import { globalEventBus } from '../utils/EventBus.js';
 import { Geometry } from '../utils/Geometry.js';
 import { FeldMeldung } from '../utils/FeldMeldung.js';
@@ -296,7 +297,9 @@ export class LabelEditController {
         if (label.type === 'angle') {
             const geom = this.getAngleGeometry(label);
             if (!geom) return null;
-            return this.calculateAngleBetween(geom.p1, geom.vertex, geom.p2);
+            // Angezeigt/eingegeben wird je nach Einstellung der Biegewinkel
+            // (180° − Innenwinkel) oder der Innenwinkel, siehe AngleMode
+            return AngleMode.display(this.calculateAngleBetween(geom.p1, geom.vertex, geom.p2));
         }
 
         return null;
@@ -365,7 +368,7 @@ export class LabelEditController {
                 FeldMeldung.zeigen(this.inputEl, 'Winkel muss grösser als 0° und kleiner als 180° sein.');
                 return;
             }
-            this.applyAngle(this.currentLabel, newValue);
+            this.applyAngle(this.currentLabel, AngleMode.toInner(newValue));
         }
 
         this.profile.reclassifySegments();
