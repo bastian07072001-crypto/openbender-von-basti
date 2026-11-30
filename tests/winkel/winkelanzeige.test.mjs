@@ -84,5 +84,5 @@ test('AngleMode: Umrechnung Anzeige ↔ Innenwinkel', () => {
     assert.equal(AngleMode.display(39), 39);
     assert.equal(AngleMode.toInner(39), 39);
     AngleMode.set({ maxBend: 500 }); // ungültig → Vorgabe
-    assert.equal(AngleMode.get().maxBend, 130);
+    assert.equal(AngleMode.get().maxBend, 136);
 });

@@ -17,7 +17,7 @@
  */
 const STORAGE_KEY = 'openbender.winkel';
 export const ANGLE_MODE_EVENT = 'openbender:winkelanzeige';
-const DEFAULTS = { mode: 'biege', maxBend: 130 };
+const DEFAULTS = { mode: 'biege', maxBend: 136 };
 
 let current = null;
 
