@@ -59,7 +59,7 @@ test('Umschlag: erkannt ab 18° Öffnung, Text vorbiegen und zudrücken', () => 
     for (const bend of [180, 165, 162]) {
         const p = planen(profil([{ len: 100 }, { len: 15, bend }]));
         assert.equal(p.biegung.liste[0].umschlag, true, `bend ${bend}`);
-        assert.ok(anweisungen(p.schritte[0], null).some((t) => t === 'Auf 130° vorbiegen, dann zudrücken.'));
+        assert.ok(anweisungen(p.schritte[0], null).some((t) => t === 'Auf 136° vorbiegen, dann zudrücken.'));
     }
     const offen = planen(profil([{ len: 100 }, { len: 15, bend: 160 }]));
     assert.equal(offen.biegung.liste[0].umschlag, false);
@@ -195,10 +195,10 @@ test('form: Winkel werden an den richtigen Punkten angewendet', () => {
     nah(P[3].y, 10, 1e-9, 'y');
 });
 
-test('Grösster Biegewinkel aus der Winkel-Einstellung, sonst 130°', async () => {
+test('Grösster Biegewinkel aus der Winkel-Einstellung, sonst 136°', async () => {
     const { maxAusEinstellung } = await import('../../modules/biegefolge/module.js');
     assert.equal(maxAusEinstellung({ maxBend: 120 }), 120);
-    assert.equal(maxAusEinstellung({ maxBend: 0 }), 130);
-    assert.equal(maxAusEinstellung({}), 130);
-    assert.equal(maxAusEinstellung(null), 130);
+    assert.equal(maxAusEinstellung({ maxBend: 0 }), 136);
+    assert.equal(maxAusEinstellung({}), 136);
+    assert.equal(maxAusEinstellung(null), 136);
 });

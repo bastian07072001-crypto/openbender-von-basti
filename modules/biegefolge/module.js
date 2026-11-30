@@ -7,7 +7,8 @@
  *   Oberwange) gelegt. Anrissmasse = Summe der Schenkel wie die Abwicklung
  *   von OpenBender (auf ganze mm gerundete Schenkel).
  * - Winkel an der Bank = 180° − Innenwinkel (so weit schwenkt die Biegewange).
- * - Die Bank schafft höchstens 130° (einstellbar). Umschläge: auf 130°
+ * - Die Bank schafft höchstens 136° (Standard, Einstellung wie die Winkel-
+ *   anzeige, Bastian 30.11.). Umschläge: so weit wie möglich
  *   vorbiegen, dann zudrücken. Rückfederung wird nicht eingerechnet.
  * - Sichtseite je Profil festlegbar.
  *
@@ -18,7 +19,7 @@
  * Die Rechnung steht oben als reine Funktionen (getestet in tests/biegefolge).
  */
 
-export const STANDARD = Object.freeze({ maxWinkel: 130 });
+export const STANDARD = Object.freeze({ maxWinkel: 136 }); // wie DEFAULTS.maxBend in js/utils/AngleMode.js
 
 const UMSCHLAG_OEFFNUNG = 18;   // wie Profile.js: Öffnung ≤ 18° = Umschlag
 const GERADE = 0.5;             // unter 0,5° Richtungsänderung keine Biegung
@@ -541,7 +542,7 @@ const STIL = `
 .bf-kopf .bf-status { flex: 1 1 200px; color: #495057; }
 .bf-knopf { min-height: 48px; padding: 8px 16px; font-size: 1rem; font-weight: bold; border: 2px solid #ced4da; background: #f8f9fa; color: #2c3e50; border-radius: 8px; cursor: pointer; }
 .bf-knopf:disabled { opacity: .35; cursor: default; }
-.bf-schritte { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.bf-schritte { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 .bf-schritt { background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .bf-schritt.kollision { border-color: #c0392b; box-shadow: 0 0 0 1px #c0392b inset; }
 .bf-schritt-kopf { display: flex; align-items: baseline; gap: 10px; }
@@ -549,7 +550,7 @@ const STIL = `
 .bf-linie { font-weight: bold; font-size: 1.05rem; flex: 1; }
 .bf-grad { font-size: 1.9rem; font-weight: bold; color: #2471a3; line-height: 1; }
 .bf-grad small { display: block; font-size: .72rem; color: #7f8c8d; font-weight: normal; text-align: right; }
-.bf-schritt-svg { border: 1px solid #eef0f2; border-radius: 8px; max-height: 300px; }
+.bf-schritt-svg { border: 1px solid #eef0f2; border-radius: 8px; max-height: 260px; }
 .bf-anw { margin: 0; padding-left: 20px; font-size: 1.02rem; }
 .bf-anw li { margin: 3px 0; }
 .bf-marken { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -580,7 +581,7 @@ function leseWinkelEinstellung() {
     try { return JSON.parse(localStorage.getItem(WINKEL_SCHLUESSEL) || '{}') || {}; } catch (e) { return {}; }
 }
 
-/** maxBend der Winkelanzeige; 0 (= kein Hinweis) oder ungültig: 130° */
+/** maxBend der Winkelanzeige; 0 (= kein Hinweis) oder ungültig: Standard 136° */
 export function maxAusEinstellung(e) {
     const m = Number(e && e.maxBend);
     return Number.isFinite(m) && m >= 90 && m < 180 ? m : STANDARD.maxWinkel;
