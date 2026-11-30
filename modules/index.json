@@ -9,6 +9,11 @@
             "id": "gaubenwange",
             "file": "gaubenwange/module.js",
             "default": true
+        },
+        {
+            "id": "biegefolge",
+            "file": "biegefolge/module.js",
+            "default": true
         }
     ]
 }
