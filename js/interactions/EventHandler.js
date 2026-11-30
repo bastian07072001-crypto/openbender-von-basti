@@ -22,6 +22,12 @@ export class EventHandler {
         this.touchStartPos = null;
         this.hasMoved = false;
 
+        // Gesperrtes Profil (ProfilSperre): nichts zeichnen, auswählen oder
+        // bearbeiten; ziehen verschiebt die Ansicht, ein Tipp geht an die
+        // Stiftnotizen. Wird in main.js gesetzt: { aktiv() → bool, tippen(worldPos, { maus }) }
+        this.sperre = null;
+        this.mausStart = null;
+
         this.initEvents();
         this.initBusEvents();
     }
@@ -82,6 +88,15 @@ export class EventHandler {
             // Linke Maustaste
             if (e.button === 0) {
                 const worldPos = this.getWorldPos(e.clientX, e.clientY);
+
+                // Gesperrt: nur Ansicht verschieben, Klick ohne Ziehen → Stiftnotiz
+                if (this.istGesperrt()) {
+                    this.isPanning = true;
+                    this.panStartX = e.clientX;
+                    this.panStartY = e.clientY;
+                    this.mausStart = { x: e.clientX, y: e.clientY };
+                    return;
+                }
 
                 if (this.currentMode === 'select') {
                     // Punkt und Label können sehr nah beieinander liegen (ein
@@ -194,6 +209,13 @@ export class EventHandler {
         });
 
         this.canvas.addEventListener('mouseup', (e) => {
+            if (e.button === 0 && this.mausStart) {
+                const start = this.mausStart;
+                this.mausStart = null;
+                if (this.istGesperrt() && Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 4) {
+                    this.sperre.tippen(this.getWorldPos(e.clientX, e.clientY), { maus: true });
+                }
+            }
             if (e.button === 0 && this.isCreatingPoint && this.currentMode === 'draw') {
                 const worldPos = this.getWorldPos(e.clientX, e.clientY);
                 this.isCreatingPoint = false;
@@ -255,6 +277,12 @@ export class EventHandler {
             this.touchStartPos = { x: touch.clientX, y: touch.clientY };
 
             const worldPos = this.getWorldPos(touch.clientX, touch.clientY);
+
+            // Gesperrt: Finger/Stift zieht die Ansicht, ein Tipp → Stiftnotiz (touchend)
+            if (this.istGesperrt()) {
+                this.isPanning = true;
+                return;
+            }
 
             if (this.currentMode === 'select') {
                 // Näheres Element gewinnt (Punkt vs. Label), siehe Kommentar
@@ -375,6 +403,13 @@ export class EventHandler {
 
         this.canvas.addEventListener('touchend', (e) => {
             if (e.touches.length === 0) {
+                // Gesperrt: Tipp ohne Ziehen öffnet das Schreibfeld der Stiftnotiz
+                if (this.istGesperrt() && this.touchStartPos && !this.hasMoved && !this.isMultiTouch) {
+                    const touch = e.changedTouches[0];
+                    e.preventDefault();   // kein nachgeschobener Maus-Klick
+                    this.sperre.tippen(this.getWorldPos(touch.clientX, touch.clientY), { maus: false });
+                }
+
                 // Punkt beim Loslassen des Fingers festschreiben
                 if (this.currentMode === 'draw' && this.isCreatingPoint && !this.isMultiTouch) {
                     const touch = e.changedTouches[0];
@@ -410,6 +445,10 @@ export class EventHandler {
                 this.drawingController.setTempPoint(null);
             }
         });
+    }
+
+    istGesperrt() {
+        return !!(this.sperre && this.sperre.aktiv());
     }
 
     // Verschiebt einen Punkt. Vorne frei bzw. gemäss gesperrter Längen/Winkel
