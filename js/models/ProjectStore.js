@@ -21,7 +21,11 @@
  *     profiles: [ { id, type, name,
  *                   material: { type, spec, thickness, color },
  *                   profile: { points, segments, conical },
- *                   cutlist: [...], cutting: {...}, modules: {...} } ] }
+ *                   cutlist: [...], cutting: {...}, modules: {...},
+ *                   locked?: true, notes?: [{ x, y, text, added }] } ] }
+ * locked: Profil gesperrt (ProfilSperre), notes: Stiftnotizen auf dem Raster
+ * (StiftNotizen). Beide fehlen, solange nicht gebraucht; ältere Versionen
+ * übergehen sie.
  * 2.0 hatte die Art einmal für die ganze Datei (docType); sie gilt beim
  * Öffnen für alle Einträge. Dateien bis 1.5 (ein Profil, alles auf oberster
  * Ebene) werden als Projekt mit einem Eintrag übernommen. Die id eines
@@ -53,7 +57,9 @@ const entryToFile = (e) => ({
     profile: e.profile,
     cutlist: e.cutlist || [],
     cutting: e.cutting ?? null,
-    ...(e.modules ? { modules: e.modules } : {})
+    ...(e.modules ? { modules: e.modules } : {}),
+    ...(e.locked === true ? { locked: true } : {}),
+    ...(Array.isArray(e.notes) && e.notes.length ? { notes: e.notes } : {})
 });
 
 const entryFromFile = (p, fileType) => {
@@ -65,7 +71,9 @@ const entryFromFile = (p, fileType) => {
         profile: p.profile && Array.isArray(p.profile.points) ? p.profile : emptyGeometry(),
         cutlist: Array.isArray(p.cutlist) ? p.cutlist : [],
         cutting: p.cutting ?? null,
-        modules: p.modules && typeof p.modules === 'object' ? p.modules : undefined
+        modules: p.modules && typeof p.modules === 'object' ? p.modules : undefined,
+        locked: p.locked === true,
+        notes: Array.isArray(p.notes) ? p.notes : []
     };
 };
 

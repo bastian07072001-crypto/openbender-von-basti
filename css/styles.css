@@ -224,6 +224,7 @@ body.ohne-zeichenwerkzeuge #btn-mode-line,
 body.ohne-zeichenwerkzeuge #btn-mode-select,
 body.ohne-zeichenwerkzeuge #btn-delete,
 body.ohne-zeichenwerkzeuge #btn-profile-side,
+body.ohne-zeichenwerkzeuge #btn-lock,
 body.ohne-zeichenwerkzeuge .zoom-group,
 body.ohne-zeichenwerkzeuge:not(.mit-verlauf) #btn-undo,
 body.ohne-zeichenwerkzeuge:not(.mit-verlauf) #btn-redo {
@@ -1895,6 +1896,7 @@ flex-shrink: 0;
 @media (min-width: 641px) {
     body.kurze-reiter .main-tab-btn .lbl-long,
     body.kurze-toolbar #btn-delete .lbl-long,
+    body.kurze-toolbar #btn-lock .lbl-long,
     body.kurze-toolbar #btn-templates .lbl-long,
     body.kurze-toolbar #btn-modules .lbl-long {
         display: none !important;
@@ -1902,6 +1904,7 @@ flex-shrink: 0;
 
     body.kurze-reiter .main-tab-btn .lbl-short,
     body.kurze-toolbar #btn-delete .lbl-short,
+    body.kurze-toolbar #btn-lock .lbl-short,
     body.kurze-toolbar #btn-templates .lbl-short,
     body.kurze-toolbar #btn-modules .lbl-short {
         display: inline !important;
@@ -3617,4 +3620,167 @@ body.profilliste-zu:not(.profilliste-offen) .pl-liste {
 
 .opt-row.hidden {
     display: none;
+}
+
+/* ===== Profil sperren (js/controllers/ProfilSperre.js) =====
+   Taste orange, solange das Profil gesperrt ist. Die Zeichenwerkzeuge sind
+   dann grau und reagieren nicht (main.js prüft die Sperre zusätzlich). */
+#toolbar button.lock-toggle.gesperrt,
+#toolbar button.lock-toggle.gesperrt:hover {
+    background: #e67e22;
+    color: #fff;
+    box-shadow: 0 0 0 2px #d35400;
+}
+
+body.profil-gesperrt #btn-mode-line,
+body.profil-gesperrt #btn-mode-select,
+body.profil-gesperrt #btn-delete,
+body.profil-gesperrt #btn-undo,
+body.profil-gesperrt #btn-redo,
+body.profil-gesperrt #btn-profile-side,
+body.profil-gesperrt #btn-plug-auto,
+body.profil-gesperrt #btn-swap-ends,
+body.profil-gesperrt .toggle-option.sperrbar {
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+/* Modul-Tab mit eigenem Verlauf: ↶ ↷ gehören dem Modul, nicht dem Profil */
+body.profil-gesperrt.mit-verlauf.ohne-zeichenwerkzeuge #btn-undo:not(.disabled),
+body.profil-gesperrt.mit-verlauf.ohne-zeichenwerkzeuge #btn-redo:not(.disabled) {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+body.profil-gesperrt #btn-mode-line.active,
+body.profil-gesperrt #btn-mode-select.active {
+    background: #34495e;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+body.profil-gesperrt #canvas {
+    cursor: text;
+}
+
+.sperr-hinweis {
+    display: none;
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: rgba(230, 126, 34, 0.92);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    pointer-events: none;
+    z-index: 4;
+}
+
+body.profil-gesperrt[data-doc-type="profile"] .sperr-hinweis {
+    display: block;
+}
+
+/* ===== Stiftnotiz: Schreibfeld auf dem Raster (js/controllers/StiftNotizen.js) =====
+   Gross genug zum Schreiben mit dem Apple Pencil (Scribble). */
+.stift-notiz {
+    position: absolute;
+    z-index: 45;
+    width: min(380px, calc(100% - 16px));
+    padding: 10px;
+    background: #ffffff;
+    border: 2px solid #e67e22;
+    border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stift-notiz.hidden,
+.stift-notiz .hidden {
+    display: none;
+}
+
+.stift-notiz .sn-kopf {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    color: #2c3e50;
+}
+
+.stift-notiz .sn-zu {
+    min-width: 44px;
+    min-height: 44px;
+    border: none;
+    background: none;
+    font-size: 20px;
+    color: #6c757d;
+    cursor: pointer;
+}
+
+.stift-notiz .sn-text {
+    width: 100%;
+    min-height: 110px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    font-size: 26px;
+    line-height: 1.3;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    background-color: #fffdf5;
+    background-image: linear-gradient(#e9ecef 1px, transparent 1px), linear-gradient(90deg, #e9ecef 1px, transparent 1px);
+    background-size: 20px 20px;
+    resize: vertical;
+}
+
+.stift-notiz .sn-kontrolle {
+    font-size: 17px;
+    color: #1e8449;
+    font-weight: 600;
+    min-height: 1.3em;
+}
+
+.stift-notiz .sn-kontrolle.sn-hinweis,
+.stift-notiz .sn-hinweis {
+    font-size: 14px;
+    color: #6c757d;
+    font-weight: 400;
+}
+
+.stift-notiz .sn-rest {
+    color: #c0392b;
+}
+
+.stift-notiz .sn-tasten {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.stift-notiz .sn-tasten button {
+    min-height: 48px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #ced4da;
+    background: #f8f9fa;
+    color: #2c3e50;
+}
+
+.stift-notiz .sn-tasten .sn-ok {
+    background: #1abc9c;
+    border-color: #16a085;
+    color: #fff;
+    flex: 1;
+}
+
+.stift-notiz .sn-tasten .sn-ok:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }

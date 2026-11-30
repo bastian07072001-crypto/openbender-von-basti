@@ -36,6 +36,8 @@ import { TemplateController } from './templates/TemplateController.js';
 import { SettingsController } from './ui/SettingsController.js';
 import { Materials, CHANGED_EVENT as MATERIALS_CHANGED } from './utils/Materials.js';
 import { Textures } from './utils/Textures.js';
+import { ProfilSperre } from './controllers/ProfilSperre.js';
+import { StiftNotizen } from './controllers/StiftNotizen.js';
 import { ANGLE_MODE_EVENT } from './utils/AngleMode.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -436,6 +438,36 @@ document.addEventListener('DOMContentLoaded', () => {
     // Zuschnitt-Optimierung (Tab "Zuschnitt")
     const cuttingController = new CuttingController(profile, cutlistController, projectController);
 
+    // Profil sperren (🔒) und Stiftnotizen (Stück × Länge aufs Raster schreiben).
+    // Beides gehört zum Profil (Felder "locked" und "notes" des Eintrags) und
+    // ändert nichts an Geometrie, PDF und DXF. Vor dem Projektspeicher erzeugt,
+    // weil der Autosave beim Start schon ein Profil lädt.
+    let neuZeichnen = () => {};   // Renderer gibt es erst weiter unten
+    const sperre = new ProfilSperre({ onChange: () => markChanged() });
+    const profilGesperrt = () => sperre.gesperrt && currentDocType.id === 'profile';
+    const sperrHinweis = () => Toast.show('Das Profil ist gesperrt. Zum Ändern zuerst 🔒 Gesperrt antippen.', 'info', 3500);
+    const stiftNotizen = new StiftNotizen({
+        view,
+        container: document.getElementById('canvas-container'),
+        istGesperrt: profilGesperrt,
+        // Positionen an die Stückliste anhängen; Rückgabe: ihre ids (für Rückgängig)
+        anhaengen: (positionen) => {
+            const vorher = cutlistController.items.length;
+            positionen.forEach(p => cutlistController.addItem({ length: p.length, quantity: p.quantity }));
+            cuttingController.refresh();
+            markChanged();
+            return cutlistController.items.slice(vorher).map(i => i.id);
+        },
+        entfernen: (ids) => {
+            cutlistController.items = cutlistController.items.filter(i => !ids.includes(i.id));
+            cutlistController.renderTable();
+            cuttingController.refresh();
+            markChanged();
+        },
+        onChange: () => markChanged(),
+        redraw: () => neuZeichnen()
+    });
+
     // Letzten Stand aus dem Browser-Autosave wiederherstellen. Vor dem
     // Undo-Verlauf und dem Zeichen-Controller, damit diese mit dem
     // wiederhergestellten Profil starten (Rückgängig springt nicht zurück
@@ -455,7 +487,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 profile: profile.toData(),
                 cutlist: cutlistController.toJSON(),
                 cutting: cuttingController.toJSON(),
-                modules: moduleHost ? moduleHost.getAllData() : projectStore.active.modules
+                modules: moduleHost ? moduleHost.getAllData() : projectStore.active.modules,
+                locked: sperre.gesperrt,
+                notes: stiftNotizen.toJSON()
             };
         },
         apply: (entry) => {
@@ -470,6 +504,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 cutlistController.fromJSON(kopie(entry.cutlist) || []);
                 projectController.setFormData({ ...projectController.getFormData(), ...entry.fields });
                 cuttingController.fromJSON(kopie(entry.cutting));
+                sperre.setzen(entry.locked === true, { melden: false });
+                stiftNotizen.laden(kopie(entry.notes) || []);
                 if (!editorBereit) return;
                 updateConicalUI();
                 cuttingController.refresh();
@@ -564,6 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Renderer & Zoom-Handler initialisieren (selectionController übergeben)
     const renderer = new CanvasRenderer(canvas, profile, view, drawingController, selectionController);
+    neuZeichnen = () => renderer.requestRender();
     const zoomHandler = new ZoomHandler(canvas, view);
 
     // Label-Bearbeitung (Klick auf Maß-/Winkel-Label öffnet Eingabefeld,
@@ -593,6 +630,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Event Handler für Zeicheingaben & Klicks initialisieren
     const eventHandler = new EventHandler(canvas, view, drawingController, selectionController, labelEditController);
+    eventHandler.sperre = {
+        aktiv: profilGesperrt,
+        tippen: (worldPos, opts) => stiftNotizen.tippen(worldPos, opts)
+    };
+
+    // Sperre umgeschaltet: laufende Bearbeitung beenden (Auswahl, Masseingabe, Vorschaupunkt)
+    globalEventBus.on('sperre:changed', (gesperrt) => {
+        if (!gesperrt) {
+            requestRedraw();
+            return;
+        }
+        labelEditController.close();
+        eventHandler.setMode(eventHandler.currentMode === 'select' ? 'select' : 'draw');
+        selectionController.clearSelection();
+        globalEventBus.emit('selection:changed');
+        if (!profilWechsel) {
+            Toast.show('Profil gesperrt. Zum Notieren aufs Raster tippen und mit dem Stift Stück × Länge schreiben, z.B. 3x2 1x2,50.', 'info', 6000);
+        }
+    });
 
     // Fenster-Skalierung abfangen
     // Reiter und Toolbar: kurze Beschriftungen, sobald die langen nicht mehr
@@ -695,6 +751,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 cuttingController.reset();
+                sperre.setzen(false, { melden: false });
+                stiftNotizen.laden([]);
                 if (moduleHost) moduleHost.resetData();
 
                 if (projectController) {
@@ -765,6 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (btnModeLine) {
             btnModeLine.addEventListener('click', () => {
+                if (profilGesperrt()) return sperrHinweis();
                 eventHandler.setMode('draw');
                 globalEventBus.emit('mode:changed', 'line');
                 updateModeUI('line');
@@ -773,6 +832,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (btnModeSelect) {
             btnModeSelect.addEventListener('click', () => {
+                if (profilGesperrt()) return sperrHinweis();
                 eventHandler.setMode('select');
                 globalEventBus.emit('mode:changed', 'select');
                 updateModeUI('select');
@@ -781,6 +841,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Konisches Profil
         const setActiveSide = (side) => {
+            if (profilGesperrt()) { updateConicalUI(); return sperrHinweis(); }
             labelEditController.close();
             profile.setActiveSide(side);
             // Hinten kann nur ausgewählt/verschoben werden
@@ -810,6 +871,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // Steckbares Profil: hinteres Ende als weites Steckstück berechnen
         // (siehe PlugProfile). Danach bleiben die Längen von Hand änderbar.
         const applyPlugProfile = (side) => {
+            if (profilGesperrt()) {
+                Toast.show('Das Profil ist gesperrt: das Steckprofil wird nicht neu berechnet. Zum Berechnen die Sperre aufheben (🔒) und „Automatisch steckbar“ tippen.', 'warning', 6000);
+                return;
+            }
             const thickness = projectController.getFormData().materialThickness;
             if (!(thickness > 0)) {
                 Toast.show('Bitte zuerst die Materialstärke unter „Stückliste & Projekt“ eintragen.', 'warning', 4000);
@@ -830,6 +895,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnSwapEnds = document.getElementById('btn-swap-ends');
         if (btnSwapEnds) {
             btnSwapEnds.addEventListener('click', () => {
+                if (profilGesperrt()) return sperrHinweis();
                 labelEditController.close();
                 profile.swapEnds();
                 globalEventBus.emit('profile:updated');
@@ -843,12 +909,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const undoAction = () => {
             const h = moduleHost && moduleHost.ui.historyFor(currentTab);
             if (h) h.undo();
-            else if (currentTab === 'profile') historyController.undo();
+            else if (currentTab === 'profile' && !profilGesperrt()) historyController.undo();
         };
         const redoAction = () => {
             const h = moduleHost && moduleHost.ui.historyFor(currentTab);
             if (h) h.redo();
-            else if (currentTab === 'profile') historyController.redo();
+            else if (currentTab === 'profile' && !profilGesperrt()) historyController.redo();
         };
         if (btnUndo) {
             btnUndo.addEventListener('click', (e) => {
@@ -943,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const toSelect = eventHandler.currentMode !== 'select';
                 clickIfEnabled(toSelect ? btnModeSelect : btnModeLine);
             } else if (e.key === 'Delete' || e.key === 'Backspace') {
-                if (selectionController && selectionController.selectedType) {
+                if (selectionController && selectionController.selectedType && !profilGesperrt()) {
                     e.preventDefault();
                     selectionController.deleteSelected();
                 }
@@ -954,6 +1020,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnDelete.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                if (profilGesperrt()) return sperrHinweis();
 
                 if (selectionController) {
                     selectionController.deleteSelected();
@@ -1942,6 +2009,10 @@ document.addEventListener('DOMContentLoaded', () => {
         cutlist: cutlistController,
         project: projectController,
         setProfile: (data, opts = {}) => {
+            if (profilGesperrt()) {
+                Toast.show('Das Profil ist gesperrt und wurde nicht ersetzt. Zuerst die Sperre aufheben (🔒) oder ein neues Profil anlegen.', 'warning', 6000);
+                return;
+            }
             labelEditController.close();
             selectionController.clearSelection();
             profile.loadData(data);
@@ -1988,7 +2059,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     moduleHost.loadData(projectStore.active.modules);
     editorBereit = true;
-    renderer.overlayDrawer = (ctx, info) => moduleHost.drawOverlays(ctx, info);
+    renderer.overlayDrawer = (ctx, info) => {
+        moduleHost.drawOverlays(ctx, info);
+        // Stiftnotizen nur beim Blechprofil (nicht im PDF/DXF, die zeichnen selbst)
+        if (currentDocType.id === 'profile') stiftNotizen.zeichnen(ctx, info);
+    };
 
     // Ausmasse des Projekts: Leiste links
     profileList = new ProfileListController({

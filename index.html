@@ -13,7 +13,7 @@
     <meta name="author" content="Nicolas Bühler">
     <meta name="description" content="Ein browserbasierter Editor für Blechprofile — Profile zeichnen, Längen und Winkel exakt bearbeiten, Projekt-Daten und Zuschnitt-Liste erfassen,in 3D anschauen und als massgenaues DXF oder PDF Rüstauftrag ausgeben.">
 
-    <link rel="stylesheet" href="css/styles.css?v=0.26.1">
+    <link rel="stylesheet" href="css/styles.css?v=0.26.2">
 
     <!-- jsPDF für die PDF-Erstellung -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -57,6 +57,8 @@
             <button id="btn-delete" title="Löschen (Entf)" aria-label="Löschen"><span class="lbl-long">Löschen</span><span class="lbl-short">🗑</span></button>
             <button id="btn-undo" title="Rückgängig (Strg+Z)">↶</button>
             <button id="btn-redo" title="Wiederholen (Strg+Y)">↷</button>
+            <!-- Profil sperren (ProfilSperre): danach keine Änderung an der Zeichnung, Stiftnotizen möglich -->
+            <button id="btn-lock" class="lock-toggle profile-doc-only" aria-pressed="false"><span class="lbl-long">🔓 Sperren</span><span class="lbl-short">🔓</span></button>
             <!-- Datei: Neu, Öffnen, Speichern. Auf dem Handy im Menü "⋯" (siehe #mobile-menu).
                  Name der offenen Datei und ungespeicherte Änderungen (●) stehen im Fenstertitel. -->
             <span class="toolbar-group desktop-only">
@@ -122,6 +124,9 @@
             <!-- Canvas -->
             <div id="canvas-container">
                 <canvas id="canvas"></canvas>
+
+                <!-- Gesperrtes Profil: Hinweis oben links (ProfilSperre, Stiftnotizen) -->
+                <div class="sperr-hinweis" aria-hidden="true">🔒 Gesperrt · aufs Raster tippen und Stück × Länge schreiben</div>
 
                 <!-- Inline-Eingabefeld zum Bearbeiten eines angeklickten Maß-/Winkel-Labels -->
                 <div id="label-edit-popup" class="label-edit-popup hidden">
@@ -463,7 +468,7 @@
                 Masse & Winkel anzeigen
             </label>
             <span class="status-divider">|</span>
-            <label class="toggle-option">
+            <label class="toggle-option sperrbar">
                 <input type="checkbox" id="chk-conical">
                 Konisches Profil
             </label>
