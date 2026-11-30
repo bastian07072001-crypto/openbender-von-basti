@@ -1,4 +1,5 @@
 import { Geometry } from './Geometry.js';
+import { AngleMode } from './AngleMode.js';
 
 /**
  * Bemaßungs-Layout für 2D-Editor und PDF (gleiche Regeln in beiden
@@ -17,6 +18,11 @@ import { Geometry } from './Geometry.js';
  *   kürzeste Segmente zuerst, da sie am wenigsten Platz haben). Wird ein
  *   Winkeltext von seinem Bogen weggeschoben, verbindet ihn eine
  *   Hinweislinie.
+ * - Winkelanzeige (siehe AngleMode): Biegewinkel wie an der Abkantbank
+ *   (180° − Innenwinkel, Bogen aussen zwischen der Verlängerung eines
+ *   Schenkels und dem anderen Schenkel, mit Hilfslinie für die
+ *   Verlängerung) oder Innenwinkel (Bogen zwischen den Schenkeln).
+ *   Biegewinkel über dem Maximum der Abkantbank: label.warn = true.
  *
  * opts (alles in Welt-Einheiten):
  *   textHeight, measure(text) -> Breite, decorate(text, locked) -> Anzeigetext,
@@ -26,6 +32,8 @@ import { Geometry } from './Geometry.js';
  *   gezeichneten Profils mit denselben Segmenten – beim konischen Profil
  *   das andere Ende. Seine Linien gelten als Hindernis wie Profil-Linien,
  *   damit keine Maßlinie und kein Text darauf zu liegen kommt.)
+ *   angleMode ('biege' | 'innen') und maxBend (Grad, 0 = kein Hinweis):
+ *   optional, sonst die Einstellung aus AngleMode.
  */
 export class DimensionLayout {
     static compute(points, segments, opts) {
@@ -72,10 +80,15 @@ export class DimensionLayout {
         }
 
         // --- Winkel: Bögen/Quadrate sind fix und werden sofort Hindernisse
+        const setting = AngleMode.get();
+        const bendMode = (opts.angleMode || setting.mode) === 'biege';
+        const maxBend = opts.maxBend ?? setting.maxBend;
         const angleItems = this.collectAngles(points, segments);
         angleItems.forEach(item => {
             const { vertex, u1, u2, minLen, angle, locked } = item;
             const isRight = Math.round(angle) === 90;
+            item.shown = bendMode ? 180 - angle : angle;
+            item.warn = maxBend > 0 && Math.round(180 - angle) > maxBend;
 
             if (isRight) {
                 const s = Math.min(opts.squareSize, minLen * 0.35);
@@ -92,20 +105,52 @@ export class DimensionLayout {
                 item.hitBox = { x: item.anchor.x, y: item.anchor.y, width: s * 1.6, height: s * 1.6 };
             } else {
                 const r = opts.arcRadius(minLen);
-                const a1 = Math.atan2(u1.y, u1.x);
-                let diff = Math.atan2(u2.y, u2.x) - a1;
-                while (diff < -Math.PI) diff += Math.PI * 2;
-                while (diff > Math.PI) diff -= Math.PI * 2;
-                const arc = [];
                 const n = 16;
-                for (let i = 0; i <= n; i++) {
-                    const t = a1 + diff * (i / n);
-                    arc.push({ x: vertex.x + Math.cos(t) * r, y: vertex.y + Math.sin(t) * r });
+                const makeArc = (from, to) => {
+                    const a1 = Math.atan2(from.y, from.x);
+                    let diff = Math.atan2(to.y, to.x) - a1;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    const arc = [];
+                    for (let i = 0; i <= n; i++) {
+                        const t = a1 + diff * (i / n);
+                        arc.push({ x: vertex.x + Math.cos(t) * r, y: vertex.y + Math.sin(t) * r });
+                    }
+                    return arc;
+                };
+                const arcLines = (arc) => arc.slice(1).map((p, i) => [arc[i], p]);
+
+                let arc, ext = null, arms = [u1, u2];
+                if (bendMode) {
+                    // Biegewinkel: Bogen zwischen der Verlängerung eines
+                    // Schenkels über den Scheitel hinaus und dem anderen
+                    // Schenkel. Beide Varianten sind gleich gross; vorläufig
+                    // gilt die, deren Bogen weniger kollidiert. Endgültig
+                    // entschieden wird bei den Winkel-Texten, wenn auch die
+                    // Längenmasse stehen (siehe unten).
+                    const extLen = r * 1.15;
+                    item.variants = [[u1, u2], [u2, u1]].map(([a, b], k) => {
+                        const from = mul(a, -1);
+                        const candArc = makeArc(from, b);
+                        const candExt = [vertex, add(vertex, mul(from, extLen))];
+                        const lines = [...arcLines(candArc), candExt];
+                        const score = k + this.scoreGeometry(lines, obstacles, opts);
+                        return { arc: candArc, ext: candExt, arms: [from, b], anchor: candArc[n / 2], lines, score };
+                    });
+                    const best = item.variants[0].score <= item.variants[1].score ? item.variants[0] : item.variants[1];
+                    arc = best.arc;
+                    ext = best.ext;
+                    arms = best.arms;
+                } else {
+                    arc = makeArc(u1, u2);
                 }
                 const g = newGroup();
-                for (let i = 1; i < arc.length; i++) addLine(arc[i - 1], arc[i], W_DIM, g);
+                arcLines(arc).forEach(([a, b]) => addLine(a, b, W_DIM, g));
+                if (ext) addLine(ext[0], ext[1], W_DIM, g);
                 item.group = g;
                 item.arc = arc;
+                item.ext = ext;
+                item.arms = arms;
                 item.radius = r;
                 item.anchor = arc[n / 2];
                 item.showText = true;
@@ -210,12 +255,12 @@ export class DimensionLayout {
         // --- Winkel-Texte (Bögen sind schon Hindernisse)
         angleItems.forEach(item => {
             const { vertex, u1, u2, angle, locked, vertexIndex, angleSegmentIndex } = item;
-            const entry = { vertexIndex, arc: item.arc || null, square: item.square || null, leader: null, label: null };
+            const entry = { vertexIndex, arc: item.arc || null, ext: item.ext || null, square: item.square || null, leader: null, label: null, warn: item.warn };
 
             if (!item.showText) {
                 const hit = {
                     text: '', ...item.hitBox, type: 'angle', hitOnly: true,
-                    vertexIndex, angleSegmentIndex, locked
+                    vertexIndex, angleSegmentIndex, locked, warn: item.warn
                 };
                 entry.label = hit;
                 result.labels.push(hit);
@@ -223,49 +268,83 @@ export class DimensionLayout {
                 return;
             }
 
-            const text = opts.decorate(`${Math.round(angle)}°`, locked);
+            const text = opts.decorate(`${Math.round(item.shown)}°`, locked, item.warn);
             const width = opts.measure(text);
             const height = opts.textHeight;
 
-            let bis = add(u1, u2);
-            bis = Math.hypot(bis.x, bis.y) < 1e-6 ? { x: -u1.y, y: u1.x } : unit(bis);
             const baseR = item.radius || Math.hypot(item.anchor.x - vertex.x, item.anchor.y - vertex.y);
 
-            const dirs = [
-                { v: bis, pen: 0 },
-                { v: rotate(bis, 0.6), pen: 3 }, { v: rotate(bis, -0.6), pen: 3 },
-                { v: mul(bis, -1), pen: 6 },
-                { v: rotate(bis, Math.PI - 0.6), pen: 8 }, { v: rotate(bis, Math.PI + 0.6), pen: 8 }
-            ];
-
-            // Hinweislinie vom Bogen zum Text, sobald der Text nicht mehr
-            // direkt am Bogen liegt – fliesst in die Bewertung ein, damit sie
-            // keine Profil-Linien oder andere Hinweislinien kreuzt.
-            const leaderFor = (rect, k, pen) => {
-                if (k === 0 && pen === 0) return null;
-                const target = nearestPointOnRect(item.anchor, rect);
-                return Geometry.distance(item.anchor, target) > opts.textGap * 1.5 ? [item.anchor, target] : null;
+            // Beste Textposition für einen Bogen (Schenkel-Richtungen arms,
+            // Bogenmitte anchor). Hinweislinie vom Bogen zum Text, sobald der
+            // Text nicht mehr direkt am Bogen liegt – fliesst in die
+            // Bewertung ein, damit sie keine Profil-Linien oder andere
+            // Hinweislinien kreuzt.
+            const placeText = ([armA, armB], anchor, limit = Infinity) => {
+                let bis = add(armA, armB);
+                bis = Math.hypot(bis.x, bis.y) < 1e-6 ? { x: -armA.y, y: armA.x } : unit(bis);
+                const dirs = [
+                    { v: bis, pen: 0 },
+                    { v: rotate(bis, 0.6), pen: 3 }, { v: rotate(bis, -0.6), pen: 3 },
+                    { v: mul(bis, -1), pen: 6 },
+                    { v: rotate(bis, Math.PI - 0.6), pen: 8 }, { v: rotate(bis, Math.PI + 0.6), pen: 8 }
+                ];
+                // Biegewinkel: Text auch seitlich, z. B. direkt hinter der
+                // Verlängerung des Schenkels (Bogen liegt aussen, dort ist
+                // meist Platz)
+                if (bendMode) dirs.push({ v: rotate(bis, 1.2), pen: 5 }, { v: rotate(bis, -1.2), pen: 5 });
+                const leaderFor = (rect, k, pen) => {
+                    if (k === 0 && pen === 0) return null;
+                    const target = nearestPointOnRect(anchor, rect);
+                    return Geometry.distance(anchor, target) > opts.textGap * 1.5 ? [anchor, target] : null;
+                };
+                let best = null;
+                for (let k = 0; k <= 4; k++) {
+                    for (const dir of dirs) {
+                        const dist = baseR + opts.textGap + halfExtent(width, height, dir.v) + k * height * 1.2;
+                        const c = add(vertex, mul(dir.v, dist));
+                        const fixed = k * 6 + dir.pen;
+                        const bound = best ? best.score : limit;
+                        if (fixed >= bound) continue; // kann nicht mehr gewinnen
+                        const rect = { x: c.x, y: c.y, width, height };
+                        const leader = leaderFor(rect, k, dir.pen);
+                        let score = fixed + this.scoreRect(rect, obstacles, opts);
+                        if (score >= bound) continue;
+                        if (leader) score += this.scoreGeometry([leader], obstacles, opts, new Set([item.group]), opts.textGap * 1.5);
+                        if (score < bound) best = { score, rect, leader };
+                    }
+                }
+                return best;
             };
 
-            let best = null;
-            for (let k = 0; k <= 4; k++) {
-                for (const dir of dirs) {
-                    const dist = baseR + opts.textGap + halfExtent(width, height, dir.v) + k * height * 1.2;
-                    const c = add(vertex, mul(dir.v, dist));
-                    const fixed = k * 6 + dir.pen;
-                    if (best && fixed >= best.score) continue; // kann nicht mehr gewinnen
-                    const rect = { x: c.x, y: c.y, width, height };
-                    const leader = leaderFor(rect, k, dir.pen);
-                    let score = fixed + this.scoreRect(rect, obstacles, opts);
-                    if (best && score >= best.score) continue;
-                    if (leader) score += this.scoreGeometry([leader], obstacles, opts, new Set([item.group]), opts.textGap * 1.5);
-                    if (!best || score < best.score) best = { score, rect, leader };
+            let best;
+            if (item.variants) {
+                // Biegewinkel: beide Bogen-Varianten mit ihrem Text bewerten
+                // (jetzt stehen auch die Längenmasse) und die bessere nehmen.
+                const ignore = new Set([item.group]);
+                let chosen = null;
+                item.variants.forEach(v => {
+                    const arcScore = v.score + this.scoreGeometry(v.lines, obstacles, opts, ignore);
+                    const limit = chosen ? chosen.total - arcScore : Infinity;
+                    const placed = placeText(v.arms, v.anchor, limit);
+                    if (placed && (!chosen || arcScore + placed.score < chosen.total)) {
+                        chosen = { v, placed, total: arcScore + placed.score };
+                    }
+                });
+                best = chosen.placed;
+                if (chosen.v.arc !== item.arc) {
+                    obstacles.lines = obstacles.lines.filter(l => l.g !== item.group);
+                    chosen.v.lines.forEach(([a, b]) => addLine(a, b, W_DIM, item.group));
+                    item.arc = entry.arc = chosen.v.arc;
+                    item.ext = entry.ext = chosen.v.ext;
+                    item.anchor = chosen.v.anchor;
                 }
+            } else {
+                best = placeText(item.arms || [u1, u2], item.anchor);
             }
 
             const label = {
                 text, x: best.rect.x, y: best.rect.y, width, height,
-                type: 'angle', vertexIndex, angleSegmentIndex, locked
+                type: 'angle', vertexIndex, angleSegmentIndex, locked, warn: item.warn
             };
 
             if (best.leader) {

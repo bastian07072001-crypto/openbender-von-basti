@@ -12,12 +12,23 @@ html, body {
     overflow: hidden;
 }
 
+/* Hintergrund hinter Statusleiste/Rändern (iPad/iPhone) in Reiter-Farbe,
+   sonst schimmert oben ein heller Streifen in die Reiter-Leiste */
+html {
+    background-color: #2c3e50;
+}
+
 body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background: #f0f2f5;
     display: flex;
     flex-direction: column;
     height: 100vh;
+    /* Geräte mit Notch/Home-Balken: Inhalt bleibt im sichtbaren Bereich
+       (auf PC sind alle Werte 0) */
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Haupt-Tab Navigation */
@@ -25,6 +36,8 @@ body {
     display: flex;
     background-color: #2c3e50;
     padding: 5px 5px 0 5px;
+    /* unter der iOS-Statusleiste (Uhrzeit/Akku) Platz lassen */
+    padding-top: calc(5px + env(safe-area-inset-top, 0px));
     gap: 5px;
     flex-shrink: 0;
     z-index: 10;
@@ -1512,6 +1525,24 @@ flex-shrink: 0;
     word-break: break-all;
 }
 
+.settings-page h3.opt-section {
+    margin-top: 22px;
+}
+
+.opt-input {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 1rem;
+    border: 1px solid #ccd3db;
+    border-radius: 6px;
+    background: #fff;
+    color: #2c3e50;
+}
+
+.opt-input-num {
+    width: 90px;
+}
+
 .opt-note {
     margin: 6px 0 0;
     color: #7f8c8d;
@@ -2893,9 +2924,9 @@ body.mit-profilliste .profil-leiste {
     display: flex;
     flex-direction: column;
     position: fixed;
-    left: 0;
+    left: env(safe-area-inset-left, 0px);
     top: var(--kopf-hoehe);
-    bottom: 0;
+    bottom: env(safe-area-inset-bottom, 0px);
     width: var(--pl-breite);
     background: #ffffff;
     border-right: 1px solid #d5dbe1;

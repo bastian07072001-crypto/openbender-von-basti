@@ -17,6 +17,7 @@ import { Textures, TEXTURE_SIZE } from '../utils/Textures.js';
 import { ErpStorage } from '../storage/ErpStorage.js';
 import { Toast } from '../utils/Toast.js';
 import { escapeHtml } from '../modules/ModuleUI.js';
+import { AngleMode } from '../utils/AngleMode.js';
 
 const fmt = (v) => String(Math.round(v * 1000) / 1000);
 const listText = (arr) => arr.map(fmt).join(', ');
@@ -89,6 +90,28 @@ export class SettingsController {
         document.addEventListener(CHANGED_EVENT, () => {
             if (!this.isOpen() || this.currentTab !== 'material' || this.busy > 0) return;
             if (this.formDirty) this.renderPending = true; else this.renderMaterials();
+        });
+        this.initAngleOptions();
+    }
+
+    // Allgemein → Winkel: Biegewinkel/Innenwinkel und max. Biegewinkel der
+    // Abkantbank (AngleMode, im Browser gespeichert)
+    initAngleOptions() {
+        const modeEl = this.overlay.querySelector('#opt-angle-mode');
+        const maxEl = this.overlay.querySelector('#opt-max-bend');
+        if (!modeEl || !maxEl) return;
+        const fill = () => {
+            const s = AngleMode.get();
+            modeEl.value = s.mode;
+            maxEl.value = String(s.maxBend);
+        };
+        fill();
+        modeEl.addEventListener('change', () => AngleMode.set({ mode: modeEl.value }));
+        maxEl.addEventListener('change', () => {
+            const v = parseFloat(String(maxEl.value).replace(',', '.'));
+            if (Number.isFinite(v) && v >= 0 && v < 180) AngleMode.set({ maxBend: Math.round(v) });
+            else Toast.show('Max. Biegewinkel: Zahl von 0 bis 179 eingeben (0 = kein Hinweis).', 'warning');
+            fill();
         });
     }
 
