@@ -4,7 +4,7 @@
  * Modulen) liegt in ModuleUI.openTemplates.
  */
 import { escapeHtml } from '../modules/ModuleUI.js';
-import { UserTemplates, profileToSteps, innerAngle, templatePreviewSvg } from './UserTemplates.js';
+import { UserTemplates, profileToSteps, innerAngle, shownAngle, templatePreviewSvg } from './UserTemplates.js';
 
 const LENGTH_NAMES = 'abcdefghijklmnopqrstuvwxyz';
 const ANGLE_NAMES = 'αβγδεζηθικλμνξοπρστυφχψω';
@@ -96,7 +96,7 @@ export class TemplateController {
         const rowHtml = (r, n) => `<div class="tplsave-row" data-n="${n}">
                 <label class="tplsave-check"><input type="checkbox" data-n="${n}" ${r.on ? 'checked' : ''}>
                     <span>${r.kind === 'length' ? `Schenkel ${r.index + 1}` : `Winkel ${r.index}/${r.index + 1}`}</span></label>
-                <span class="tplsave-value">${r.kind === 'length' ? `${r.value} mm` : `${r.value}°`}</span>
+                <span class="tplsave-value">${r.kind === 'length' ? `${r.value} mm` : `${shownAngle(r.value)}°`}</span>
                 <input type="text" class="tplsave-label" data-n="${n}" value="${escapeHtml(r.label)}" maxlength="40" aria-label="Bezeichnung" ${r.on ? '' : 'disabled'}>
             </div>`;
 

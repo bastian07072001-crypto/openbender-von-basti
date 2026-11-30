@@ -8,7 +8,7 @@ import { Profile } from '../models/Profile.js';
 import { profileThumbnail } from '../controllers/FileBrowserController.js';
 import { buildProfile, validateProfile, validateCutlist } from './ModuleData.js';
 import { ErpStorage } from '../storage/ErpStorage.js';
-import { UserTemplates, stepsWithValues, templateFields, templatePreviewSvg, templatePreviewRows } from '../templates/UserTemplates.js';
+import { UserTemplates, stepsWithValues, templateFields, templatePreviewSvg, templatePreviewRows, valuesToInner, valuesToShown } from '../templates/UserTemplates.js';
 
 const TEMPLATE_VALUES_KEY = 'openbender.templateValues';
 
@@ -361,7 +361,9 @@ export class ModuleUI {
 
         const render = (body) => {
             body.querySelectorAll('.tpl-item').forEach(b => b.classList.toggle('active', b.dataset.key === current.key));
-            const values = remembered[current.key] || {};
+            // Eigene Vorlagen merken Winkel als Innenwinkel (siehe UserTemplates)
+            const saved = remembered[current.key] || {};
+            const values = current.template ? valuesToShown(current.template, saved) : saved;
             body.querySelector('.tpl-desc').textContent = current.description;
             body.querySelector('.tpl-form').innerHTML = fieldsHtml(current.params, values);
             body.querySelector('.tpl-own').hidden = !current.file || current.readOnly;
@@ -445,7 +447,7 @@ export class ModuleUI {
         });
         if (!ok || !lastResult) return;
 
-        remembered[current.key] = lastResult.values;
+        remembered[current.key] = current.template ? valuesToInner(current.template, lastResult.values) : lastResult.values;
         remembered.__last = current.key;
         try { localStorage.setItem(TEMPLATE_VALUES_KEY, JSON.stringify(remembered)); } catch (e) { /* nur Komfort */ }
 

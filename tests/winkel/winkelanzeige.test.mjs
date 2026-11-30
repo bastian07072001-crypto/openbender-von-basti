@@ -86,3 +86,30 @@ test('AngleMode: Umrechnung Anzeige ↔ Innenwinkel', () => {
     AngleMode.set({ maxBend: 500 }); // ungültig → Vorgabe
     assert.equal(AngleMode.get().maxBend, 136);
 });
+
+// --- Vorlagen: Winkel in den Dialogen wie angezeigt, gespeichert als Innenwinkel
+test('Vorlagen: Eingabe als Biegewinkel bzw. Innenwinkel', async () => {
+    const { profileToSteps, innerAngle, templateFields, stepsWithValues, valuesToInner, valuesToShown } = await import('../../js/templates/UserTemplates.js');
+    const { buildProfile } = await import('../../js/modules/ModuleData.js');
+    const shape = profileToSteps({ points, segments, conical: false });
+    assert.ok(!shape.error, shape.error);
+    const template = { ...shape, params: [{ key: 'w5', label: 'α', kind: 'angle', index: 4, value: innerAngle(shape.steps[4].turn) }] };
+    assert.equal(template.params[0].value, 39);
+    const innerAt4 = (steps) => {
+        const p = buildProfile(steps, { start: shape.start, direction: shape.direction }).points;
+        const v1 = { x: p[3].x - p[4].x, y: p[3].y - p[4].y }, v2 = { x: p[5].x - p[4].x, y: p[5].y - p[4].y };
+        return Math.acos((v1.x * v2.x + v1.y * v2.y) / Math.hypot(v1.x, v1.y) / Math.hypot(v2.x, v2.y)) * 180 / Math.PI;
+    };
+
+    AngleMode.set({ mode: 'biege' });
+    assert.equal(templateFields(template)[0].value, 141);
+    assert.ok(Math.abs(innerAt4(stepsWithValues(template, { w5: 141 })) - 39) < 1e-3);
+    assert.ok(Math.abs(innerAt4(stepsWithValues(template, { w5: 120 })) - 60) < 1e-3);
+    assert.deepEqual(valuesToInner(template, { w5: 120 }), { w5: 60 });
+    assert.deepEqual(valuesToShown(template, { w5: 60 }), { w5: 120 });
+
+    AngleMode.set({ mode: 'innen' });
+    assert.equal(templateFields(template)[0].value, 39);
+    assert.ok(Math.abs(innerAt4(stepsWithValues(template, { w5: 60 })) - 60) < 1e-3);
+    assert.deepEqual(valuesToInner(template, { w5: 60 }), { w5: 60 });
+});
