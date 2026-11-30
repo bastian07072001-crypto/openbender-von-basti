@@ -3910,3 +3910,41 @@ body.skizze-aktiv #canvas {
 body.skizze-aktiv .mass-zonen {
     display: none;
 }
+
+/* 📋 Skizze einfügen (js/skizze/SkizzeEinfuegen.js) */
+.pl-neu.pl-skizze-einfuegen { margin-top: 6px; background: #2980b9; }
+.pl-neu.pl-skizze-einfuegen:hover { background: #2471a3; }
+.se-text {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 88px;
+    font: 0.85rem/1.35 ui-monospace, Menlo, Consolas, monospace;
+    padding: 8px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    resize: vertical;
+}
+.se-zeile { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.se-zeile .dxf-btn { min-height: 44px; flex: 1 1 200px; }
+.se-meldung { margin: 6px 0 10px; font-size: 0.92rem; color: #2c3e50; }
+.se-meldung.se-fehler { color: #c0392b; font-weight: 600; }
+.se-liste { display: flex; flex-direction: column; gap: 8px; }
+.se-blech {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+}
+.se-blech input[type="checkbox"] { width: 26px; height: 26px; flex: none; }
+.se-bild { flex: none; background: #f8f9fa; border-radius: 6px; line-height: 0; }
+.se-info { flex: 1; min-width: 0; font-size: 0.95rem; }
+.se-klein { font-size: 0.85rem; color: #495057; overflow-wrap: anywhere; }
+.se-offen { font-size: 0.85rem; color: #d35400; font-weight: 600; }
+.se-hinweis { font-size: 0.85rem; color: #8a6d3b; margin-top: 2px; }
+@media (max-width: 640px) {
+    .se-bild svg { width: 110px; height: 74px; }
+}
