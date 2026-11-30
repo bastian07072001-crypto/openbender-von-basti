@@ -24,6 +24,10 @@ export const STANDARD = Object.freeze({ maxWinkel: 136 }); // wie DEFAULTS.maxBe
 const UMSCHLAG_OEFFNUNG = 18;   // wie Profile.js: Öffnung ≤ 18° = Umschlag
 const GERADE = 0.5;             // unter 0,5° Richtungsänderung keine Biegung
 const TOL = 0.5;                // mm, Toleranz für die Lageprüfung
+// Hinten auf dem Tisch darf kein Schenkel nach unten zeigen (Bastian 30.11.2026).
+// Ausnahme: kurze Kantung weit hinten, die hinter dem Tisch überhängt.
+const TISCH_TIEFE = 300;        // mm hinter der Biegekante, Annahme bis die Masse der Bank da sind
+const UEBERHANG_MAX = 20;       // mm, so tief darf eine Kantung hinten überhängen
 const ZEICHEN_UMSCHLAG = 172;   // Umschlag in Skizzen leicht offen zeichnen
 const SUCHE_GRENZE = 20000;     // höchstens so viele Schritte beim Suchen der Reihenfolge
 
@@ -188,8 +192,12 @@ export function lage(k, b, winkel, vorne, opt = {}) {
     if (unten.length) {
         const tief = Math.max(...unten.map((p) => -p.y));
         const nah = Math.min(...unten.map((p) => -p.x));
-        warnungen.push({ art: 'tisch', stufe: 'pruefen', text: `Hinten zeigt ein Schenkel ${fmt(tief, 0)} mm nach unten (ab ${fmt(nah, 0)} mm hinter der Biegekante). Das Blech liegt nicht flach auf dem Tisch. Hängt der Schenkel hinten über?` });
-        treffer.push(...unten);
+        if (nah >= TISCH_TIEFE && tief <= UEBERHANG_MAX) {
+            warnungen.push({ art: 'tisch', stufe: 'pruefen', text: `Hinten hängt eine Kantung ${fmt(tief, 0)} mm nach unten über (${fmt(nah, 0)} mm hinter der Biegekante). Liegt sie hinter dem Tisch?` });
+        } else {
+            warnungen.push({ art: 'tisch', stufe: 'kollision', text: `Geht nicht: Hinten zeigt ein Schenkel ${fmt(tief, 0)} mm nach unten in den Tisch (${fmt(nah, 0)} mm hinter der Biegekante).` });
+            treffer.push(...unten);
+        }
     }
     const hoch = hintenVor.filter((p) => p.y > TOL);
     if (hoch.length) {

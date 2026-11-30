@@ -202,3 +202,18 @@ test('Grösster Biegewinkel aus der Winkel-Einstellung, sonst 136°', async () =
     assert.equal(maxAusEinstellung({}), 136);
     assert.equal(maxAusEinstellung(null), 136);
 });
+
+test('Hinten nach unten geht nicht; nur kurze Kantung weit hinten hängt über (Bastian 30.11.)', () => {
+    // kurze Kantung 15 mm, 350 mm hinter der Biegekante: nur Hinweis
+    const k2 = kette(profil([{ len: 15 }, { len: 350, bend: -90 }, { len: 40, bend: 90 }]));
+    const b2 = biegungen(k2).liste;
+    const l2 = ['A', 'B'].map((v) => lage(k2, b2[1], new Map([[1, b2[0].turn]]), v)).find((x) => x.warnungen.some((y) => y.art === 'tisch'));
+    assert.ok(l2, 'eine Lage mit überhängender Kantung');
+    assert.equal(l2.warnungen.find((y) => y.art === 'tisch').stufe, 'pruefen');
+    // 150 mm nach unten, 100 mm hinter der Biegekante: Kollision
+    const k3 = kette(profil([{ len: 150 }, { len: 100, bend: -90 }, { len: 40, bend: 90 }]));
+    const b3 = biegungen(k3).liste;
+    const l3 = ['A', 'B'].map((v) => lage(k3, b3[1], new Map([[1, b3[0].turn]]), v)).find((x) => x.warnungen.some((y) => y.art === 'tisch'));
+    assert.ok(l3);
+    assert.equal(l3.warnungen.find((y) => y.art === 'tisch').stufe, 'kollision');
+});
