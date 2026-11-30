@@ -202,3 +202,33 @@ test('Grösster Biegewinkel aus der Winkel-Einstellung, sonst 136°', async () =
     assert.equal(maxAusEinstellung({}), 136);
     assert.equal(maxAusEinstellung(null), 136);
 });
+
+test('Hinten nach unten geht nicht; nur kurze Kantung weit hinten hängt über (Bastian 30.11.)', () => {
+    // kurze Kantung 15 mm, 350 mm hinter der Biegekante: nur Hinweis
+    const k2 = kette(profil([{ len: 15 }, { len: 350, bend: -90 }, { len: 40, bend: 90 }]));
+    const b2 = biegungen(k2).liste;
+    const l2 = ['A', 'B'].map((v) => lage(k2, b2[1], new Map([[1, b2[0].turn]]), v)).find((x) => x.warnungen.some((y) => y.art === 'tisch'));
+    assert.ok(l2, 'eine Lage mit überhängender Kantung');
+    assert.equal(l2.warnungen.find((y) => y.art === 'tisch').stufe, 'pruefen');
+    // 150 mm nach unten, 100 mm hinter der Biegekante: Kollision
+    const k3 = kette(profil([{ len: 150 }, { len: 100, bend: -90 }, { len: 40, bend: 90 }]));
+    const b3 = biegungen(k3).liste;
+    const l3 = ['A', 'B'].map((v) => lage(k3, b3[1], new Map([[1, b3[0].turn]]), v)).find((x) => x.warnungen.some((y) => y.art === 'tisch'));
+    assert.ok(l3);
+    assert.equal(l3.warnungen.find((y) => y.art === 'tisch').stufe, 'kollision');
+});
+
+test('Vorne: Schenkel nach unten nur innerhalb der 15 mm breiten Biegewange eine Kollision', () => {
+    // Kantung 15 mm nach unten am Ende eines 100er Schenkels, der vorne liegt: hängt vor der Wange
+    const k = kette(profil([{ len: 200 }, { len: 100, bend: 90 }, { len: 15, bend: -90 }]));
+    const bl = biegungen(k).liste;
+    const w = new Map([[bl[1].vertex, bl[1].turn]]);
+    const l = lage(k, bl[0], w, 'B');
+    assert.ok(!l.warnungen.some((x) => x.art === 'wange'));
+    // gleiche Kantung nur 10 mm vor der Biegekante: liegt auf der Wange
+    const k2 = kette(profil([{ len: 200 }, { len: 10, bend: 90 }, { len: 15, bend: -90 }]));
+    const b2 = biegungen(k2).liste;
+    const l2 = lage(k2, b2[0], new Map([[b2[1].vertex, b2[1].turn]]), 'B');
+    const ww = l2.warnungen.find((x) => x.art === 'wange');
+    assert.ok(ww && ww.stufe === 'kollision');
+});
