@@ -28,6 +28,9 @@ const TOL = 0.5;                // mm, Toleranz für die Lageprüfung
 // Ausnahme: kurze Kantung weit hinten, die hinter dem Tisch überhängt.
 const TISCH_TIEFE = 300;        // mm hinter der Biegekante, Annahme bis die Masse der Bank da sind
 const UEBERHANG_MAX = 20;       // mm, so tief darf eine Kantung hinten überhängen
+// Biegewange vorne 15 mm breit (Bastian 30.11.2026): Schenkel, die weiter vorne
+// nach unten zeigen, hängen vor der Wange herunter und gehen.
+const WANGE_BREITE = 15;
 const ZEICHEN_UMSCHLAG = 172;   // Umschlag in Skizzen leicht offen zeichnen
 const SUCHE_GRENZE = 20000;     // höchstens so viele Schritte beim Suchen der Reihenfolge
 
@@ -205,11 +208,11 @@ export function lage(k, b, winkel, vorne, opt = {}) {
         const nah = Math.min(...hoch.map((p) => -p.x));
         warnungen.push({ art: 'oberwange-hinten', stufe: 'pruefen', text: `Unter der Oberwange steht ein Schenkel ${fmt(h, 0)} mm hoch, ${fmt(nah, 0)} mm hinter der Biegekante. Passt er in die Oberwange?` });
     }
-    const wange = vorneVor.filter((p) => p.y < -TOL);
+    const wange = vorneVor.filter((p) => p.y < -TOL && p.x < WANGE_BREITE);
     if (wange.length) {
         const tief = Math.max(...wange.map((p) => -p.y));
         const nah = Math.min(...wange.map((p) => p.x));
-        warnungen.push({ art: 'wange', stufe: 'pruefen', text: `Vorne zeigt ein Schenkel ${fmt(tief, 0)} mm nach unten (ab ${fmt(nah, 0)} mm vor der Biegekante). Das Blech liegt nicht flach auf der Biegewange.` });
+        warnungen.push({ art: 'wange', stufe: 'kollision', text: `Geht nicht: Vorne zeigt ein Schenkel ${fmt(tief, 0)} mm nach unten in die Biegewange (${fmt(nah, 0)} mm vor der Biegekante, Wange ${WANGE_BREITE} mm breit).` });
         treffer.push(...wange);
     }
     const grenze = (max + 0.5) * RAD;
@@ -241,7 +244,8 @@ function besteLage(k, b, winkel, opt) {
 /**
  * Vorschlag für die Reihenfolge: zuerst die Umschläge, dann von aussen nach
  * innen; unter allen Reihenfolgen die mit den wenigsten Warnungen (bei
- * Gleichstand die zuerst gefundene, also die nach dieser Regel).
+ * Gleichstand die zuerst gefundene, also die nach dieser Regel). Geht es mit
+ * Umschlag zuerst nicht ohne Kollision, darf ein Umschlag auch später kommen.
  */
 export function vorschlag(k, liste, opt = {}) {
     const nahEnde = (b) => Math.min(b.abA, b.abB);
@@ -254,13 +258,14 @@ export function vorschlag(k, liste, opt = {}) {
         if (wert >= besteWert) return;
         if (!rest.length) { beste = folge.slice(); besteWert = wert; return; }
         if (knoten > SUCHE_GRENZE) return;
-        const kandidaten = rest.some((b) => b.umschlag) ? rest.filter((b) => b.umschlag) : rest;
-        for (const b of kandidaten) {
+        // Umschläge möglichst zuerst: kleiner Abzug, wenn vorher eine andere Biegung kommt
+        const offenUmschlag = rest.some((b) => b.umschlag);
+        for (const b of rest) {
             knoten++;
             const l = besteLage(k, b, winkel, opt);
             winkel.set(b.vertex, Math.sign(b.turn) * b.ziel);
             folge.push(b);
-            suche(folge, rest.filter((x) => x !== b), wert + l.punkte);
+            suche(folge, rest.filter((x) => x !== b), wert + l.punkte + (offenUmschlag && !b.umschlag ? 1 : 0));
             folge.pop();
             winkel.delete(b.vertex);
         }
@@ -432,7 +437,7 @@ export function szeneSchritt(plan, schritt, sicht, opt = {}) {
     const oh = S * 0.3;
     const ot = S * 0.42;
     const tisch = S * 0.08;
-    const wl = Math.min(S * 0.3, Math.max(...vor.map((p) => p.x), S * 0.15));
+    const wl = Math.max(WANGE_BREITE, S * 0.04); // Biegewange in echter Breite
     const wd = S * 0.07;
     const fx = oh / Math.tan(max * RAD);
     const spalt = S * 0.012;
@@ -452,7 +457,7 @@ export function szeneSchritt(plan, schritt, sicht, opt = {}) {
         { t: 'flaeche', pts: wangeNach.map(sv), fill: null, rand: FARBE.maschineRand, breite: 1, strich: [4, 3] }
     ];
     // Schwenkbogen mit Pfeil
-    const rr = Math.min(wl * 0.8, S * 0.22);
+    const rr = Math.min(Math.max(...vor.map((p) => p.x), S * 0.22), S * 0.22);
     const n = Math.max(8, Math.ceil(dreh / (5 * RAD)));
     const bogen = [];
     for (let i = 0; i <= n; i++) bogen.push(sv(drehe({ x: rr, y: 0 }, dreh * i / n)));

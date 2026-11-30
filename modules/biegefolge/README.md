@@ -21,6 +21,7 @@ Biegereihenfolge für die Handabkantbank (Schwenkbiegemaschine ohne Hinteranschl
 
 - Winkel an der Bank = 180° − Innenwinkel (so weit schwenkt die Biegewange). Rückfederung wird nicht eingerechnet.
 - Grösster Biegewinkel der Bank: dieselbe Einstellung wie die Winkelanzeige von OpenBender (⚙️ Einstellungen → Allgemein → Winkel), Standard 136°.
+- Hinten auf dem Tisch kann kein Schenkel nach unten zeigen (Kollision). Ausnahme: Kantung bis 20 mm, mindestens 300 mm hinter der Biegekante (Annahme). Biegewange vorne 15 mm breit: Schenkel nach unten innerhalb der 15 mm sind eine Kollision, weiter vorne hängen sie vor der Wange herunter.
 - Umschläge (Öffnung ≤ 18°, wie OpenBender sie erkennt): auf den grössten Biegewinkel vorbiegen, dann zudrücken. Spitzere Winkel ohne Umschlag: so weit wie möglich biegen, dann nachdrücken (Hinweis).
 - Biegelinien werden angerissen und an die Vorderkante der Oberwange gelegt, kein Hinteranschlag. Anrissmasse = Summe der auf ganze mm gerundeten Schenkel, genau wie die Abwicklung.
 
@@ -31,9 +32,9 @@ Die Bank wird als Seitenansicht gerechnet: Biegekante im Nullpunkt, Tisch und Ob
 | Prüfung | Stufe |
 |---|---|
 | Vorderer Teil schwenkt über die Vorderfläche der Oberwange (Neigung = grösster Biegewinkel) | Kollision (rot) |
-| Gebogener Schenkel hinten zeigt nach unten in den Tisch | Hinweis |
+| Gebogener Schenkel hinten zeigt nach unten in den Tisch (ausser kurze Kantung weit hinten) | Kollision |
 | Gebogener Schenkel hinten steht unter der Oberwange hoch (Höhe und Abstand werden genannt) | Hinweis |
-| Gebogener Schenkel vorne zeigt nach unten in die Biegewange | Hinweis |
+| Gebogener Schenkel vorne zeigt nach unten in die Biegewange (innerhalb 15 mm) | Kollision |
 | Winkel grösser als die Bank schafft | Hinweis |
 
 Vorschlag: Umschläge zuerst, dann von aussen nach innen. Unter allen Reihenfolgen gilt die mit den wenigsten Warnungen; je Schritt die Lage mit weniger Warnungen, bei Gleichstand der kürzere Teil vorne.
