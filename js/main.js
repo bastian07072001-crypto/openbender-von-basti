@@ -38,6 +38,9 @@ import { Materials, CHANGED_EVENT as MATERIALS_CHANGED } from './utils/Materials
 import { Textures } from './utils/Textures.js';
 import { ProfilSperre } from './controllers/ProfilSperre.js';
 import { StiftNotizen } from './controllers/StiftNotizen.js';
+import { SkizzenModus } from './skizze/SkizzenModus.js';
+import { MassZonen, offeneLaengen, schenkelName } from './skizze/MassZonen.js';
+import { buildProfile } from './modules/ModuleData.js';
 import { ANGLE_MODE_EVENT } from './utils/AngleMode.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2059,11 +2062,70 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     moduleHost.loadData(projectStore.active.modules);
     editorBereit = true;
+    // Skizze (✏️) und Masse freihand schreiben (✍️), siehe js/skizze/
+    const skizzeErlaubt = () => currentTab === 'profile' && currentDocType.id === 'profile' && !profilGesperrt();
+    const canvasContainer = document.getElementById('canvas-container');
+    const massZonen = new MassZonen({
+        profile, view, canvas, container: canvasContainer,
+        button: document.getElementById('btn-masse'),
+        renderer, labelEdit: labelEditController,
+        darf: skizzeErlaubt,
+        einpassen: () => fitProfileToView()
+    });
+    const skizzenModus = new SkizzenModus({
+        view, canvas, container: canvasContainer,
+        button: document.getElementById('btn-skizze'),
+        darf: skizzeErlaubt,
+        sperrHinweis,
+        uebernehmen: ({ steps, start, direction }) => {
+            if (!skizzeErlaubt()) return;
+            const data = buildProfile(steps, { start, direction });
+            data.segments.forEach(seg => { seg.massOffen = true; });
+            labelEditController.close();
+            selectionController.clearSelection();
+            profile.loadData(data);
+            updateConicalUI();
+            eventHandler.setMode('draw');
+            drawingController.setActivePoint(profile.points.length - 1);
+            globalEventBus.emit('profile:updated');
+            massZonen.setzen(true, { leise: true });
+            Toast.show(`Profil aus der Skizze: ${steps.length} Schenkel. Jetzt die Längen über das orange ? schreiben. ↶ holt das alte Profil zurück.`, 'info', 7000);
+        }
+    });
     renderer.overlayDrawer = (ctx, info) => {
         moduleHost.drawOverlays(ctx, info);
         // Stiftnotizen nur beim Blechprofil (nicht im PDF/DXF, die zeichnen selbst)
-        if (currentDocType.id === 'profile') stiftNotizen.zeichnen(ctx, info);
+        if (currentDocType.id === 'profile') {
+            stiftNotizen.zeichnen(ctx, info);
+            massZonen.zeichnen(ctx, info);
+        }
     };
+
+    // PDF, DXF und Rüstauftrag erst, wenn alle Längen eingetragen sind (Profil
+    // aus der Skizze, MassZonen). Fängt die Knöpfe ab, also auch Menü und Tastenkürzel.
+    const offeneMasseMeldung = () => {
+        if (currentDocType.id !== 'profile') return null;
+        const liste = [];
+        projectStore.entries.forEach((e, i) => {
+            if ((e.type || 'profile') !== 'profile') return;
+            const aktiv = e.id === projectStore.activeId;
+            // aktives Profil: Stand des Editors, die übrigen aus dem Projektspeicher
+            const offen = offeneLaengen(aktiv ? profile : e.profile);
+            if (offen.length) liste.push({ name: profilName(aktiv ? { fields: projectController.getFormData() } : e, i), aktiv, schenkel: offen.map(schenkelName) });
+        });
+        if (!liste.length) return null;
+        const teile = liste.map(x => `${x.aktiv && liste.length === 1 ? '' : `„${x.name}“: `}Schenkel ${x.schenkel.join(', ')}`);
+        return `Erst alle Längen eintragen (${teile.join('; ')}). Mit ✍️ Masse über das orange ? schreiben.`;
+    };
+    document.addEventListener('click', (e) => {
+        const knopf = e.target.closest && e.target.closest('#btn-export-pdf, #btn-export-dxf, #btn-ruestauftrag');
+        if (!knopf) return;
+        const meldung = offeneMasseMeldung();
+        if (!meldung) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        Toast.show(meldung, 'warning', 7000);
+    }, true);
 
     // Ausmasse des Projekts: Leiste links
     profileList = new ProfileListController({

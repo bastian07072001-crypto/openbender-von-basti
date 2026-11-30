@@ -25,6 +25,7 @@ Spengler müssen regelmässig Blechprofile aufnehmen, sei es für die erstellung
 - **Eigene Profilvorlagen** — ein gezeichnetes Profil als Vorlage speichern, veränderbare Längen und Winkel benennen; beim Verwenden nur noch diese Masse eingeben (Vorschau mit Bezeichnungen). Ablage im Speicherordner (Unterordner „Vorlagen“)
 - **Zuschnitt** — Rollen- oder Tafelware, optimiert auf wenig Verschnitt; Rolle zuerst ablängen, dann aufspalten
 - **Module (Erweiterungen)** — Profilvorlagen, eigene Tabs, PDF-Seiten u.v.m. als einzelne JavaScript-Datei; auch kostenpflichtige Module mit Lizenzschlüssel. Anleitung für Entwickler: [docs/module.md](docs/module.md)
+- **Skizze mit dem Stift** (✏️ Skizze) — Profil grob von Hand zeichnen, die App macht gerade Schenkel daraus und rastet die Biegewinkel ein (5°-Raster, Vorrang 45°/90°/135°, Umschlag). Danach mit ✍️ Masse die Längen und Winkel einfach über die Masse schreiben (Apple Pencil/Scribble). PDF und DXF erst, wenn alle Längen eingetragen sind
 - **Tablet-/Touch-tauglich** — grosse Trefferflächen, funktioniert gut mit einem Stift
 - **Kein Build-Schritt** — reines JavaScript (ES-Module), läuft direkt im Browser
 
