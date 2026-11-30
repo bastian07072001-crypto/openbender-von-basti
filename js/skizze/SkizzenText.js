@@ -12,7 +12,7 @@
  *   { "openbender_skizze": 1,
  *     "bleche": [ { "name": "…",
  *         "schenkel": [ { "laenge": 40, "richtung": 90 },
- *                       { "laenge": 300, "richtung": 0, "winkel": 90 },
+ *                       { "laenge": 300, "richtung": 0, "winkel": 90 },   // Winkel zwischen den Schenkeln
  *                       { "laenge": 15, "richtung": 250, "umschlag": true, "umschlag_seite": "links" },
  *                       { "laenge": null, "laenge_geschaetzt": 30, "richtung": 270 },
  *                       { "laenge": 25, "sicher": false, "richtung": 270 } ],
@@ -25,10 +25,14 @@
  *  richtung   Zeichenrichtung des Schenkels auf dem Papier in Grad
  *             (0 = rechts, 90 = oben, 180 = links, 270 = unten), vom Anfang
  *             des Profils aus gelaufen
- *  winkel     auf dem Papier mit ° geschriebener Biegewinkel an der Biegung
- *             VOR diesem Schenkel, wird genau übernommen
- *  winkel_geschaetzt  Biegewinkel, den Claude aus der Zeichnung schätzt
- *             (eingerastet); fehlen beide, zählen nur die Richtungen.
+ *  winkel     auf dem Papier mit ° in die Ecke geschriebener Winkel an der
+ *             Biegung VOR diesem Schenkel. Bastian schreibt den Winkel
+ *             ZWISCHEN den Schenkeln (Innenwinkel, 90 = rechtwinklig,
+ *             45 = spitz, 0 = Umschlag); die App rechnet ihn in den
+ *             Biegewinkel um (180 − Winkel) und übernimmt ihn genau.
+ *  winkel_geschaetzt  Winkel zwischen den Schenkeln, den Claude aus der
+ *             Zeichnung schätzt (gleich gemessen wie winkel, wird
+ *             eingerastet); fehlen beide, zählen nur die Richtungen.
  *             Die Seite der Biegung (links/rechts herum) kommt immer aus den
  *             Richtungen.
  *  umschlag   true = an der Biegung vor diesem Schenkel ist ein Umschlag
@@ -55,6 +59,12 @@ const zahl = (v) => {
     if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
     return Number(t);
 };
+
+/** Winkel zwischen den Schenkeln (wie auf dem Papier) → Biegewinkel (0 = gerade, 90 = rechtwinklig) */
+export function biegeAusInnen(innen) {
+    if (innen === null || !(innen >= 0 && innen <= 180)) return null;
+    return 180 - innen;
+}
 
 /**
  * JSON aus dem eingefügten Text holen: der ganze Text, ein ```-Block oder der
@@ -122,8 +132,8 @@ export function blechUmrechnen(b, nr = 1, raster = 5) {
     for (let i = 1; i < roh.length; i++) {
         const s = roh[i];
         const t = normWinkel(richtungen[i] - richtungen[i - 1]);
-        const geschrieben = zahl(s.winkel);
-        const geschaetzt = zahl(s.winkel_geschaetzt);
+        const geschrieben = biegeAusInnen(zahl(s.winkel));
+        const geschaetzt = biegeAusInnen(zahl(s.winkel_geschaetzt));
         const bezug = geschrieben !== null ? geschrieben : (geschaetzt !== null ? geschaetzt : Math.abs(t));
         const istUmschlag = s.umschlag === true || bezug >= UMSCHLAG_AB;
         if (istUmschlag) {
@@ -144,8 +154,7 @@ export function blechUmrechnen(b, nr = 1, raster = 5) {
         if (geschrieben !== null && geschrieben > 0) {
             biege = Math.min(geschrieben, UMSCHLAG_AB - raster);
         } else {
-            const g = zahl(s.winkel_geschaetzt);
-            const w = biegewinkelEinrasten(g !== null && g > 0 ? g : t, raster);
+            const w = biegewinkelEinrasten(geschaetzt !== null && geschaetzt > 0 ? geschaetzt : t, raster);
             if (!w) {
                 hinweise.push(`Schenkel ${i + 1}: keine Biegung erkennbar, als ${raster}° angelegt.`);
                 biege = raster;

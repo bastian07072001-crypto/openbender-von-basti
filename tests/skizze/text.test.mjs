@@ -62,14 +62,15 @@ test('Offene Längen: null oder unsicher → orange mit Platzhalter', () => {
     assert.equal(b.name, 'Skizze 1');
 });
 
-test('Winkel: geschrieben genau, geschätzt eingerastet, Seite aus den Richtungen', () => {
+test('Winkel zwischen den Schenkeln → Biegewinkel: geschrieben genau, geschätzt eingerastet', () => {
     const b = blechUmrechnen({ schenkel: [
         { laenge: 100, richtung: 0 },
-        { laenge: 50, richtung: 80, winkel: 87 },          // geschrieben 87°, links herum
-        { laenge: 50, richtung: 0, winkel_geschaetzt: 92 }, // geschätzt → 90, rechts herum
-        { laenge: 30, richtung: 300 }                       // nur Richtungen: 60°, rechts herum
+        { laenge: 50, richtung: 80, winkel: 93 },           // 93° zwischen den Schenkeln → Biegewinkel 87°, links herum
+        { laenge: 50, richtung: 0, winkel_geschaetzt: 88 }, // geschätzt → Biegewinkel 92 → 90, rechts herum
+        { laenge: 30, richtung: 225, winkel: 45 },          // spitz 45° → Biegewinkel 135°
+        { laenge: 30, richtung: 300 }                       // nur Richtungen: 75°
     ] });
-    assert.deepEqual(b.steps.slice(1).map(s => s.turn), [87, -90, -60]);
+    assert.deepEqual(b.steps.slice(1).map(s => s.turn), [87, -90, -135, 75]);
 });
 
 test('Umschlag: Seite nach dem Papier', () => {
@@ -78,8 +79,8 @@ test('Umschlag: Seite nach dem Papier', () => {
     assert.equal(links.steps[1].turn, 179);
     assert.equal(rechts.steps[1].turn, -179);
     assert.deepEqual(links.umschlaege, [1]);
-    // geschriebene 180° sind auch ein Umschlag
-    assert.deepEqual(blechUmrechnen({ schenkel: [{ laenge: 100, richtung: 0 }, { laenge: 15, richtung: 175, winkel: 180 }] }).umschlaege, [1]);
+    // geschriebene 0° zwischen den Schenkeln sind auch ein Umschlag
+    assert.deepEqual(blechUmrechnen({ schenkel: [{ laenge: 100, richtung: 0 }, { laenge: 15, richtung: 175, winkel: 0 }] }).umschlaege, [1]);
 });
 
 test('Stückliste in Meter', () => {

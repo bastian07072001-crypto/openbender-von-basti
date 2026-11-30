@@ -11,7 +11,7 @@
         {
           "laenge": 40,
           "richtung": 90,
-          "winkel_geschaetzt": 135
+          "winkel_geschaetzt": 45
         },
         {
           "laenge": 300,
@@ -24,7 +24,7 @@
         {
           "laenge": 15,
           "richtung": 140,
-          "winkel_geschaetzt": 135
+          "winkel_geschaetzt": 45
         }
       ],
       "stueckliste": [],
@@ -82,22 +82,22 @@
         {
           "laenge": 40,
           "richtung": 270,
-          "winkel_geschaetzt": 20
+          "winkel_geschaetzt": 160
         },
         {
           "laenge": 25,
           "richtung": 320,
-          "winkel_geschaetzt": 45
+          "winkel_geschaetzt": 135
         },
         {
           "laenge": 50,
           "richtung": 270,
-          "winkel_geschaetzt": 45
+          "winkel_geschaetzt": 135
         },
         {
           "laenge": 15,
           "richtung": 140,
-          "winkel_geschaetzt": 135
+          "winkel_geschaetzt": 45
         }
       ],
       "stueckliste": [],

@@ -30,9 +30,12 @@ Der Text der Anweisung steht in `js/skizze/SkizzenAnweisung.js`.
 
 - Längen: wie geschrieben in mm (Aussenmass). Fehlt eine, nimmt die App die
   Schätzung aus der Skizze als Platzhalter und markiert den Schenkel orange.
-- Winkel: mit ° geschriebene Winkel genau; sonst Claudes Schätzung,
-  eingerastet wie bei der Handskizze (45°, 90°, 135° bevorzugt, sonst
-  5°-Raster). Ab 155° wird es ein Umschlag.
+- Winkel: Auf dem Papier steht in der Ecke der Winkel zwischen den Schenkeln
+  (90° = rechtwinklig, 45° = spitz, 0° = Umschlag). Die App rechnet ihn in den
+  Biegewinkel um (180° − Winkel). Geschriebene Winkel genau, sonst Claudes
+  Schätzung, eingerastet wie bei der Handskizze (Biegewinkel 45°, 90°, 135°
+  bevorzugt, sonst 5°-Raster). Ab 155° Biegewinkel (unter 25° zwischen den
+  Schenkeln) wird es ein Umschlag.
 - Biegerichtung (links/rechts herum) aus den Laufrichtungen auf dem Papier.
 - Lage: der längste Schenkel liegt wie auf dem Papier.
 - Stück × Länge kommt in die Stückliste (Meter).
