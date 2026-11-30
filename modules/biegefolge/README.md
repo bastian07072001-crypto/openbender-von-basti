@@ -2,7 +2,7 @@
 
 Biegereihenfolge für die Handabkantbank (Schwenkbiegemaschine ohne Hinteranschlag). Eigener Tab **🔢 Biegefolge** beim Blechprofil, ganz rechts nach der 3D Vorschau.
 
-**Stand: Etappe 1 – Rechenkern und Tab.** PDF-Ausdruck folgt in Etappe 2, eine genaue Kollisionsprüfung mit den Massen der Oberwange danach.
+**Stand: Etappe 2 – Rechenkern, Tab und PDF.** Eine genaue Kollisionsprüfung mit den Massen der Oberwange folgt, sobald die Masse da sind.
 
 ## Was der Tab zeigt
 
@@ -10,6 +10,12 @@ Biegereihenfolge für die Handabkantbank (Schwenkbiegemaschine ohne Hinteranschl
 - **Anreissen:** Zuschnitt mit allen Biegelinien, Masse ab Kante A und ab Kante B, Winkel an der Bank, Innenwinkel, Sichtseite innen oder aussen. Bei konischen Profilen vorne / hinten.
 - **Schritte:** je Biegung eine Kachel mit Winkel an der Bank, Seitenansicht in der Bank (Blech vor dem Biegen dunkel, danach blau gestrichelt), Anweisungen (welche Linie an die Biegekante, welche Kante nach vorne, Sichtseite oben/unten), Hinweisen „Blech wenden“ und „Enden tauschen“ sowie Warnungen.
 - Mit ▲ ▼ die Reihenfolge ändern, mit „Lage tauschen“ das Blech andersherum einlegen. „Vorschlag wiederherstellen“ setzt beides zurück.
+
+## PDF
+
+- Knopf **🖨 Biegefolge als PDF** im Tab: eigenes PDF nur mit der Biegefolge des aktiven Profils.
+- Im PDF-Rüstauftrag (Knopf **PDF**) als Zusatzinhalt „Biegefolge (Lage in der Abkantbank je Biegung)“, zuerst nicht angehakt; die Wahl merkt sich der Browser. Bei „Alle Blechprofile“ kommt je Profil seine Biegefolge dazu.
+- Inhalt: Profil mit Linien und Sichtseite, Anrisstabelle, Zuschnitt mit Linien, dann je Biegung eine Kachel (2 nebeneinander) mit Kästchen zum Abhaken, Winkel an der Bank, Skizze, Anweisungen und Hinweisen. Skizzen im PDF und im Tab kommen aus derselben Zeichnung (`szeneSchritt`, `szeneProfil`).
 
 ## Festlegungen (Bastian, 30.11.2026)
 
@@ -40,4 +46,10 @@ Im Repository-Ordner:
 
 ```
 node --test tests/biegefolge/rechnung.test.mjs
+```
+
+PDF-Prüfung (liest die Texte aus dem erzeugten PDF, braucht einmalig `npm install --no-save jspdf@2.5.1 jspdf-autotable@3.5.31`):
+
+```
+node --test tests/biegefolge/pdf.test.mjs
 ```

@@ -299,17 +299,18 @@ export function planen(profil, opt = {}) {
     return { kette: k, biegung: bg, schritte, vonHand };
 }
 
-// --- Skizzen (SVG) ------------------------------------------------------------
+// --- Skizzen ------------------------------------------------------------------
+// Jede Skizze ist eine „Szene“ in SVG-Koordinaten (y nach unten): { box, teile }.
+// Daraus entsteht das SVG im Tab und die Zeichnung im PDF (gleiche Geometrie).
+// teile: { t: 'linie', pts, farbe, breite (px), strich?: [a, b] (px) }
+//        { t: 'flaeche', pts, fill, rand?, breite?, strich? }
+//        { t: 'kreis', x, y, r, fill, rand?, breite? }
+//        { t: 'text', x, y, s, fs, anker ('start'|'middle'|'end'), farbe, halo? }
 
-const FARBE = { blech: '#2c3e50', nachher: '#2471a3', sicht: '#e67e22', maschine: '#aab7b8', maschineRand: '#7f8c8d', rot: '#c0392b', text: '#34495e' };
+const FARBE = { blech: '#2c3e50', nachher: '#2471a3', sicht: '#e67e22', maschine: '#aab7b8', tisch: '#d5dbdb', wange: '#d6eaf8', maschineRand: '#7f8c8d', rot: '#c0392b', text: '#34495e', grau: '#7f8c8d' };
 
-/** Text mit weissem Rand (bleibt auf Linien lesbar); y schon in SVG-Richtung */
-function text(x, y, inhalt, fs, anker = 'middle', farbe = FARBE.text) {
-    return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs.toFixed(2)}" text-anchor="${anker}" fill="${farbe}" font-weight="bold" paint-order="stroke" stroke="#fff" stroke-width="${(fs * 0.22).toFixed(2)}" stroke-linejoin="round">${inhalt}</text>`;
-}
-
-/** Linienzug in SVG-Punkten (y gespiegelt) */
-const pfad = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${(-p.y).toFixed(2)}`).join(' ');
+/** Punkt in SVG-Richtung (y gespiegelt) */
+const sv = (p) => ({ x: p.x, y: -p.y });
 
 /** Linienzug um d seitlich versetzt (seite +1 = links der Laufrichtung), je Schenkel einzeln */
 function versatz(pts, d, seite) {
@@ -332,6 +333,7 @@ function zeichenWinkel(winkel) {
     return w;
 }
 
+/** Rahmen um Punkte (y nach oben gerechnet) in SVG-Koordinaten */
 function rahmen(pts, rand) {
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => -p.y);
@@ -340,46 +342,42 @@ function rahmen(pts, rand) {
     return { x0, y0, w: Math.max(...xs) - Math.min(...xs) + 2 * rand, h: Math.max(...ys) - Math.min(...ys) + 2 * rand };
 }
 
-/** Fertiges Profil wie gezeichnet: Kanten A/B, Linien-Nummern, Seiten ① ② und Sichtseite */
-export function profilSvg(plan, sicht, opt = {}) {
+/** Fertiges Profil wie gezeichnet: Kanten A/B, Linien-Nummern, Seiten I / II und Sichtseite */
+export function szeneProfil(plan, sicht) {
     const k = plan.kette;
     const p = k.punkte;
     const rb = rahmen(p, 1);
     const S = Math.max(rb.w, rb.h, 40);
-    const rand = S * 0.16;
-    const r = rahmen(p, rand);
+    const box = rahmen(p, S * 0.16);
     const fs = S * 0.055;
-    const sw = opt.strich || 2.5;
     const teile = [];
     if (sicht === 'L' || sicht === 'R') {
-        versatz(p, S * 0.018, sicht === 'L' ? 1 : -1).forEach(([a, c]) => {
-            teile.push(`<path d="${pfad([a, c])}" stroke="${FARBE.sicht}" stroke-width="${sw * 2}" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round"/>`);
-        });
+        versatz(p, S * 0.018, sicht === 'L' ? 1 : -1).forEach(([a, c]) => teile.push({ t: 'linie', pts: [sv(a), sv(c)], farbe: FARBE.sicht, breite: 5 }));
     }
-    teile.push(`<path d="${pfad(p)}" stroke="${FARBE.blech}" stroke-width="${sw}" vector-effect="non-scaling-stroke" fill="none" stroke-linejoin="round"/>`);
-    // Seiten ① und ② am längsten Schenkel
+    teile.push({ t: 'linie', pts: p.map(sv), farbe: FARBE.blech, breite: 2.5 });
+    // Seiten I und II am längsten Schenkel
     const j = k.laengen.indexOf(Math.max(...k.laengen));
     const a = p[j];
     const c = p[j + 1];
-    const m = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
     const l = k.laengen[j];
+    const m = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
     const nx = -(c.y - a.y) / l;
     const ny = (c.x - a.x) / l;
-    const marke = (seite, z) => {
+    [[1, 'I', 'L'], [-1, 'II', 'R']].forEach(([seite, z, name]) => {
         const q = { x: m.x + nx * seite * S * 0.08, y: m.y + ny * seite * S * 0.08 };
-        const farbe = sicht === (seite > 0 ? 'L' : 'R') ? FARBE.sicht : FARBE.text;
-        return text(q.x, -q.y + fs * 0.35, z, fs * 1.05, 'middle', farbe);
-    };
-    teile.push(marke(1, 'I'), marke(-1, 'II'));
+        teile.push({ t: 'text', x: q.x, y: -q.y + fs * 0.35, s: z, fs: fs * 1.05, anker: 'middle', farbe: sicht === name ? FARBE.sicht : FARBE.text, halo: true });
+    });
     // Kanten
     const kante = (pt, nb, txt) => {
         const dx = pt.x - nb.x;
         const dy = pt.y - nb.y;
         const ll = Math.hypot(dx, dy) || 1;
         const q = { x: pt.x + dx / ll * fs * 1.3, y: pt.y + dy / ll * fs * 1.3 };
-        return `<circle cx="${pt.x.toFixed(2)}" cy="${(-pt.y).toFixed(2)}" r="${(fs * 0.22).toFixed(2)}" fill="${FARBE.blech}"/>${text(q.x, -q.y + fs * 0.35, txt, fs)}`;
+        teile.push({ t: 'kreis', x: pt.x, y: -pt.y, r: fs * 0.22, fill: FARBE.blech },
+            { t: 'text', x: q.x, y: -q.y + fs * 0.35, s: txt, fs, anker: 'middle', farbe: FARBE.text, halo: true });
     };
-    teile.push(kante(p[0], p[1], 'A'), kante(p[p.length - 1], p[p.length - 2], 'B'));
+    kante(p[0], p[1], 'A');
+    kante(p[p.length - 1], p[p.length - 2], 'B');
     // Linien-Nummern an den Biegungen
     plan.biegung.liste.forEach((b) => {
         const q = p[b.vertex];
@@ -391,33 +389,14 @@ export function profilSvg(plan, sicht, opt = {}) {
         const ox = al > 1e-6 ? -ax / al : -(d2.y - q.y) / abstand(q, d2);
         const oy = al > 1e-6 ? -ay / al : (d2.x - q.x) / abstand(q, d2);
         const t = { x: q.x + ox * fs * 1.1, y: q.y + oy * fs * 1.1 };
-        teile.push(`<circle cx="${t.x.toFixed(2)}" cy="${(-t.y).toFixed(2)}" r="${(fs * 0.62).toFixed(2)}" fill="#fff" stroke="${FARBE.nachher}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-            <text x="${t.x.toFixed(2)}" y="${(-t.y + fs * 0.33).toFixed(2)}" font-size="${(fs * 0.9).toFixed(2)}" text-anchor="middle" fill="${FARBE.nachher}" font-weight="bold">${b.linie}</text>`);
+        teile.push({ t: 'kreis', x: t.x, y: -t.y, r: fs * 0.62, fill: '#ffffff', rand: FARBE.nachher, breite: 1.2 },
+            { t: 'text', x: t.x, y: -t.y + fs * 0.33, s: String(b.linie), fs: fs * 0.9, anker: 'middle', farbe: FARBE.nachher });
     });
-    return `<svg class="${opt.klasse || 'bf-svg'}" viewBox="${r.x0.toFixed(2)} ${r.y0.toFixed(2)} ${r.w.toFixed(2)} ${r.h.toFixed(2)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Profil mit Biegelinien">${teile.join('')}</svg>`;
-}
-
-/** Zuschnitt flach von oben: Kante A links, Biegelinien mit Nummer und Mass */
-export function zuschnittSvg(plan) {
-    const bg = plan.biegung;
-    const W = 600;
-    const H = 132;
-    const x = (s) => 16 + (s / bg.gesamt) * (W - 32);
-    const teile = [`<rect x="16" y="34" width="${W - 32}" height="50" fill="#f4f6f7" stroke="${FARBE.blech}" stroke-width="2"/>`,
-        text(16, 26, 'Kante A', 19, 'start'), text(W - 16, 26, 'Kante B', 19, 'end')];
-    bg.liste.forEach((b) => {
-        const xx = x(b.abA);
-        teile.push(`<line x1="${xx}" y1="34" x2="${xx}" y2="84" stroke="${FARBE.nachher}" stroke-width="2" stroke-dasharray="6 4"/>`,
-            `<circle cx="${xx}" cy="59" r="13" fill="#fff" stroke="${FARBE.nachher}" stroke-width="2"/>`,
-            text(xx, 66, String(b.linie), 18, 'middle', FARBE.nachher),
-            text(xx, 106, fmt(b.abA, 0), 19));
-    });
-    teile.push(`<text x="${W / 2}" y="${H - 4}" font-size="15" text-anchor="middle" fill="#7f8c8d">Zuschnitt ${fmt(bg.gesamt, 0)} mm · Masse ab Kante A</text>`);
-    return `<svg class="bf-svg bf-zuschnitt" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zuschnitt mit Biegelinien">${teile.join('')}</svg>`;
+    return { box, teile };
 }
 
 /** Seitenansicht eines Schritts: Blech in der Bank vor (dunkel) und nach dem Biegen (blau) */
-export function schrittSvg(plan, schritt, sicht, opt = {}) {
+export function szeneSchritt(plan, schritt, sicht, opt = {}) {
     const max = opt.maxWinkel ?? STANDARD.maxWinkel;
     const k = plan.kette;
     const b = schritt.biegung;
@@ -450,56 +429,328 @@ export function schrittSvg(plan, schritt, sicht, opt = {}) {
     const fx = oh / Math.tan(max * RAD);
     const spalt = S * 0.012;
     const oberwange = [{ x: 0, y: spalt }, { x: fx, y: oh }, { x: -ot, y: oh }, { x: -ot, y: spalt }];
-    const tischP = [{ x: 0, y: -spalt }, { x: -ot, y: -spalt }, { x: -ot, y: -spalt - tisch }, { x: 0, y: -spalt - tisch }];
     const wangeVor = [{ x: 0, y: -spalt }, { x: wl, y: -spalt }, { x: wl, y: -spalt - wd }, { x: 0, y: -spalt - wd }];
     const dreh = Math.min(b.ziel, max) * RAD;
     const wangeNach = wangeVor.map((p) => drehe(p, dreh));
-    const rahmenPts = [...alle, ...oberwange, ...wangeVor, ...wangeNach];
-    const r = rahmen(rahmenPts, S * 0.06);
+    const box = rahmen([...alle, ...oberwange, ...wangeVor, ...wangeNach], S * 0.06);
     const fs = S * 0.05;
     // Tisch bis an den Bildrand
-    tischP[1].x = tischP[2].x = Math.min(-ot, r.x0);
-    const poly = (pts, attr) => `<path d="${pfad(pts)} Z" ${attr}/>`;
-    const teile = [];
-    teile.push(poly(tischP, `fill="${FARBE.maschine}" opacity=".55"`));
-    teile.push(poly(oberwange, `fill="${FARBE.maschine}" stroke="${FARBE.maschineRand}" stroke-width="1" vector-effect="non-scaling-stroke"`));
-    teile.push(poly(wangeVor, `fill="#d6eaf8" stroke="#85929e" stroke-width="1" vector-effect="non-scaling-stroke"`));
-    teile.push(poly(wangeNach, `fill="none" stroke="${FARBE.maschineRand}" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"`));
-    // Schwenkbogen
+    const tx = Math.min(-ot, box.x0);
+    const tischP = [{ x: 0, y: -spalt }, { x: tx, y: -spalt }, { x: tx, y: -spalt - tisch }, { x: 0, y: -spalt - tisch }];
+    const teile = [
+        { t: 'flaeche', pts: tischP.map(sv), fill: FARBE.tisch },
+        { t: 'flaeche', pts: oberwange.map(sv), fill: FARBE.maschine, rand: FARBE.maschineRand, breite: 1 },
+        { t: 'flaeche', pts: wangeVor.map(sv), fill: FARBE.wange, rand: '#85929e', breite: 1 },
+        { t: 'flaeche', pts: wangeNach.map(sv), fill: null, rand: FARBE.maschineRand, breite: 1, strich: [4, 3] }
+    ];
+    // Schwenkbogen mit Pfeil
     const rr = Math.min(wl * 0.8, S * 0.22);
-    const bogenEnde = drehe({ x: rr, y: 0 }, dreh);
-    teile.push(`<path d="M${rr.toFixed(2)} 0 A${rr.toFixed(2)} ${rr.toFixed(2)} 0 ${dreh > Math.PI ? 1 : 0} 0 ${bogenEnde.x.toFixed(2)} ${(-bogenEnde.y).toFixed(2)}" stroke="${FARBE.nachher}" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke" marker-end="url(#bf-pfeil)"/>`);
+    const n = Math.max(8, Math.ceil(dreh / (5 * RAD)));
+    const bogen = [];
+    for (let i = 0; i <= n; i++) bogen.push(sv(drehe({ x: rr, y: 0 }, dreh * i / n)));
+    teile.push({ t: 'linie', pts: bogen, farbe: FARBE.nachher, breite: 1.5 });
+    const spitze = drehe({ x: rr, y: 0 }, dreh);
+    const tang = { x: -Math.sin(dreh), y: Math.cos(dreh) };
+    const quer = { x: Math.cos(dreh), y: Math.sin(dreh) };
+    const pl = S * 0.035;
+    teile.push({ t: 'flaeche', fill: FARBE.nachher, pts: [spitze,
+        { x: spitze.x - tang.x * pl + quer.x * pl * 0.45, y: spitze.y - tang.y * pl + quer.y * pl * 0.45 },
+        { x: spitze.x - tang.x * pl - quer.x * pl * 0.45, y: spitze.y - tang.y * pl - quer.y * pl * 0.45 }].map(sv) });
     // Sichtseite am Blech vorher
     if (sicht === 'L' || sicht === 'R') {
         const seite = (sicht === 'L' ? 1 : -1) * z.spiegel;
-        versatz(vor, S * 0.016, seite).forEach(([a, c]) => {
-            teile.push(`<path d="${pfad([a, c])}" stroke="${FARBE.sicht}" stroke-width="4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round"/>`);
-        });
+        versatz(vor, S * 0.016, seite).forEach(([a, c]) => teile.push({ t: 'linie', pts: [sv(a), sv(c)], farbe: FARBE.sicht, breite: 4 }));
     }
-    // vorderer Teil nach dem Biegen
-    const vorneIdx = vor.map((_, i) => i).filter(istVorn);
-    teile.push(`<path d="${pfad(vorneIdx.map((i) => nach[i]))}" stroke="${FARBE.nachher}" stroke-width="2.5" stroke-dasharray="7 4" fill="none" vector-effect="non-scaling-stroke"/>`);
-    teile.push(`<path d="${pfad(vor)}" stroke="${FARBE.blech}" stroke-width="3" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+    // vorderer Teil nach dem Biegen, dann Blech vorher
+    teile.push({ t: 'linie', pts: vor.map((_, i) => i).filter(istVorn).map((i) => sv(nach[i])), farbe: FARBE.nachher, breite: 2.5, strich: [7, 4] });
+    teile.push({ t: 'linie', pts: vor.map(sv), farbe: FARBE.blech, breite: 3 });
     // Kollisionspunkte
-    schritt.treffer.slice(0, 60).forEach((p) => {
-        teile.push(`<circle cx="${p.x.toFixed(2)}" cy="${(-p.y).toFixed(2)}" r="${(S * 0.008).toFixed(2)}" fill="${FARBE.rot}"/>`);
-    });
+    schritt.treffer.slice(0, 60).forEach((p) => teile.push({ t: 'kreis', x: p.x, y: -p.y, r: S * 0.008, fill: FARBE.rot }));
     // Kante A markieren (ausserhalb des Bilds: am Rand mit Pfeil)
     const kA = vor[0];
-    const imRahmen = kA.x >= r.x0 && kA.x <= r.x0 + r.w && -kA.y >= r.y0 && -kA.y <= r.y0 + r.h;
+    const imRahmen = kA.x >= box.x0 && kA.x <= box.x0 + box.w && -kA.y >= box.y0 && -kA.y <= box.y0 + box.h;
     if (imRahmen) {
-        teile.push(`<circle cx="${kA.x.toFixed(2)}" cy="${(-kA.y).toFixed(2)}" r="${(fs * 0.25).toFixed(2)}" fill="${FARBE.blech}"/>`,
-            text(kA.x, -kA.y - fs * 0.6, 'A', fs, 'middle'));
+        teile.push({ t: 'kreis', x: kA.x, y: -kA.y, r: fs * 0.25, fill: FARBE.blech },
+            { t: 'text', x: kA.x, y: -kA.y - fs * 0.6, s: 'A', fs, anker: 'middle', farbe: FARBE.text, halo: true });
     } else {
-        const links = kA.x < r.x0;
-        const y = Math.min(Math.max(-kA.y - fs * 0.6, r.y0 + fs), r.y0 + r.h - fs * 1.5);
-        teile.push(text(links ? r.x0 + fs * 0.3 : r.x0 + r.w - fs * 0.3, y, links ? '← A' : 'A →', fs, links ? 'start' : 'end'));
+        const links = kA.x < box.x0;
+        const y = Math.min(Math.max(-kA.y - fs * 0.6, box.y0 + fs), box.y0 + box.h - fs * 1.5);
+        teile.push({ t: 'text', x: links ? box.x0 + fs * 0.3 : box.x0 + box.w - fs * 0.3, y, s: links ? '← A' : 'A →', fs, anker: links ? 'start' : 'end', farbe: FARBE.text, halo: true });
     }
-    // vorne / hinten
-    teile.push(text(r.x0 + r.w - fs * 0.3, r.y0 + r.h - fs * 0.4, 'vorne (du)', fs * 0.8, 'end', '#7f8c8d'),
-        text(r.x0 + fs * 0.3, r.y0 + r.h - fs * 0.4, 'hinten', fs * 0.8, 'start', '#7f8c8d'));
-    const defs = `<defs><marker id="bf-pfeil" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${FARBE.nachher}"/></marker></defs>`;
-    return `<svg class="bf-svg bf-schritt-svg" viewBox="${r.x0.toFixed(2)} ${r.y0.toFixed(2)} ${r.w.toFixed(2)} ${r.h.toFixed(2)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lage in der Abkantbank">${defs}${teile.join('')}</svg>`;
+    teile.push({ t: 'text', x: box.x0 + box.w - fs * 0.3, y: box.y0 + box.h - fs * 0.4, s: 'vorne (du)', fs: fs * 0.8, anker: 'end', farbe: FARBE.grau, halo: true },
+        { t: 'text', x: box.x0 + fs * 0.3, y: box.y0 + box.h - fs * 0.4, s: 'hinten', fs: fs * 0.8, anker: 'start', farbe: FARBE.grau, halo: true });
+    return { box, teile };
+}
+
+const z2 = (v) => v.toFixed(2);
+const pfad = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${z2(p.x)} ${z2(p.y)}`).join(' ');
+
+/** Szene als SVG-Text */
+export function svgAusSzene(szene, klasse = 'bf-svg', titel = '') {
+    const { box, teile } = szene;
+    const strich = (x) => (x.strich ? ` stroke-dasharray="${x.strich.join(' ')}"` : '');
+    const inhalt = teile.map((x) => {
+        if (x.t === 'linie') return `<path d="${pfad(x.pts)}" stroke="${x.farbe}" stroke-width="${x.breite}"${strich(x)} fill="none" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+        if (x.t === 'flaeche') return `<path d="${pfad(x.pts)} Z" fill="${x.fill || 'none'}"${x.rand ? ` stroke="${x.rand}" stroke-width="${x.breite || 1}"${strich(x)} vector-effect="non-scaling-stroke"` : ''}/>`;
+        if (x.t === 'kreis') return `<circle cx="${z2(x.x)}" cy="${z2(x.y)}" r="${z2(x.r)}" fill="${x.fill}"${x.rand ? ` stroke="${x.rand}" stroke-width="${x.breite || 1}" vector-effect="non-scaling-stroke"` : ''}/>`;
+        if (x.t === 'text') return `<text x="${z2(x.x)}" y="${z2(x.y)}" font-size="${z2(x.fs)}" text-anchor="${x.anker}" fill="${x.farbe}" font-weight="bold"${x.halo ? ` paint-order="stroke" stroke="#fff" stroke-width="${z2(x.fs * 0.22)}" stroke-linejoin="round"` : ''}>${x.s}</text>`;
+        return '';
+    }).join('');
+    return `<svg class="${klasse}" viewBox="${z2(box.x0)} ${z2(box.y0)} ${z2(box.w)} ${z2(box.h)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${titel}">${inhalt}</svg>`;
+}
+
+export const profilSvg = (plan, sicht, opt = {}) => svgAusSzene(szeneProfil(plan, sicht), opt.klasse || 'bf-svg', 'Profil mit Biegelinien');
+export const schrittSvg = (plan, schritt, sicht, opt = {}) => svgAusSzene(szeneSchritt(plan, schritt, sicht, opt), 'bf-svg bf-schritt-svg', 'Lage in der Abkantbank');
+
+/** Zuschnitt flach von oben: Kante A links, Biegelinien mit Nummer und Mass */
+export function szeneZuschnitt(plan, W = 600) {
+    const bg = plan.biegung;
+    const H = 132;
+    const x = (s) => 16 + (s / bg.gesamt) * (W - 32);
+    const teile = [{ t: 'flaeche', pts: [{ x: 16, y: 34 }, { x: W - 16, y: 34 }, { x: W - 16, y: 84 }, { x: 16, y: 84 }], fill: '#f4f6f7', rand: FARBE.blech, breite: 2 },
+        { t: 'text', x: 16, y: 26, s: 'Kante A', fs: 19, anker: 'start', farbe: FARBE.text },
+        { t: 'text', x: W - 16, y: 26, s: 'Kante B', fs: 19, anker: 'end', farbe: FARBE.text }];
+    bg.liste.forEach((b) => {
+        const xx = x(b.abA);
+        teile.push({ t: 'linie', pts: [{ x: xx, y: 34 }, { x: xx, y: 84 }], farbe: FARBE.nachher, breite: 2, strich: [6, 4] },
+            { t: 'kreis', x: xx, y: 59, r: 13, fill: '#ffffff', rand: FARBE.nachher, breite: 2 },
+            { t: 'text', x: xx, y: 66, s: String(b.linie), fs: 18, anker: 'middle', farbe: FARBE.nachher },
+            { t: 'text', x: xx, y: 106, s: fmt(b.abA, 0), fs: 19, anker: 'middle', farbe: FARBE.text, halo: true });
+    });
+    teile.push({ t: 'text', x: W / 2, y: H - 4, s: `Zuschnitt ${fmt(bg.gesamt, 0)} mm · Masse ab Kante A`, fs: 15, anker: 'middle', farbe: FARBE.grau });
+    return { box: { x0: 0, y0: 0, w: W, h: H }, teile };
+}
+
+export const zuschnittSvg = (plan) => svgAusSzene(szeneZuschnitt(plan), 'bf-svg bf-zuschnitt', 'Zuschnitt mit Biegelinien');
+
+// --- PDF ------------------------------------------------------------------------
+
+const PT = 0.3528; // 1 pt in mm
+const PDF_ERSATZ = { '←': '<', '→': '>', '−': '-', '–': '-', '⇄': '<>', '↻': '', '“': '"', '„': '"', '…': '...' };
+/** Text für die PDF-Standardschrift (nur Westeuropäisch) */
+export const pdfText = (t) => String(t).replace(/[^\x00-\xff]/g, (c) => (c in PDF_ERSATZ ? PDF_ERSATZ[c] : '?'));
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** Szene in das Rechteck (x, y, w, h) zeichnen, Seitenverhältnis bleibt, zentriert */
+export function pdfSzene(doc, szene, x, y, w, h) {
+    const { box, teile } = szene;
+    const k = Math.min(w / box.w, h / box.h);
+    const ox = x + (w - box.w * k) / 2;
+    const oy = y + (h - box.h * k) / 2;
+    const P = (p) => [ox + (p.x - box.x0) * k, oy + (p.y - box.y0) * k];
+    const linienzug = (pts, stil, zu) => {
+        const [x0, y0] = P(pts[0]);
+        const d = [];
+        let [px, py] = [x0, y0];
+        pts.slice(1).forEach((p) => { const [qx, qy] = P(p); d.push([qx - px, qy - py]); px = qx; py = qy; });
+        doc.lines(d, x0, y0, [1, 1], stil, zu);
+    };
+    const breite = (b) => Math.max(0.15, (b || 1) * 0.2);
+    const strich = (s) => doc.setLineDashPattern(s ? s.map((v) => v * 0.3) : [], 0);
+    // wie im SVG: nichts ausserhalb des Rahmens zeichnen (Blech läuft hinten aus dem Bild)
+    const bx = P({ x: box.x0, y: box.y0 });
+    doc.saveGraphicsState();
+    doc.rect(bx[0], bx[1], box.w * k, box.h * k, null);
+    doc.clip();
+    doc.discardPath();
+    for (const t of teile) {
+        if (t.t === 'linie' && t.pts.length > 1) {
+            doc.setDrawColor(...rgb(t.farbe));
+            doc.setLineWidth(breite(t.breite));
+            strich(t.strich);
+            linienzug(t.pts, 'S', false);
+            strich(null);
+        } else if (t.t === 'flaeche') {
+            if (t.fill) doc.setFillColor(...rgb(t.fill));
+            if (t.rand) { doc.setDrawColor(...rgb(t.rand)); doc.setLineWidth(breite(t.breite)); }
+            strich(t.strich);
+            linienzug(t.pts, t.fill && t.rand ? 'FD' : t.fill ? 'F' : 'S', true);
+            strich(null);
+        } else if (t.t === 'kreis') {
+            const [cx, cy] = P(t);
+            doc.setFillColor(...rgb(t.fill));
+            if (t.rand) { doc.setDrawColor(...rgb(t.rand)); doc.setLineWidth(breite(t.breite)); }
+            doc.circle(cx, cy, t.r * k, t.rand ? 'FD' : 'F');
+        } else if (t.t === 'text') {
+            const [tx, ty] = P(t);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(Math.max(5, (t.fs * k) / PT));
+            doc.setTextColor(...rgb(t.farbe));
+            doc.text(pdfText(t.s), tx, ty, { align: t.anker === 'middle' ? 'center' : t.anker === 'end' ? 'right' : 'left' });
+        }
+    }
+    doc.restoreGraphicsState();
+}
+
+/**
+ * Seiten „Biegefolge“: Profil, Anrisstabelle, Zuschnitt, dann je Biegung eine
+ * Kachel (2 Spalten). seite: { doc, margin, pageWidth, pageHeight, newPage(titel) → y }.
+ */
+export function pdfBiegefolge(seite, plan, sicht, opt = {}) {
+    const { doc, margin, pageWidth, pageHeight } = seite;
+    const max = opt.maxWinkel ?? STANDARD.maxWinkel;
+    const unten = pageHeight - 14;
+    const breite = pageWidth - 2 * margin;
+    const DUNKEL = rgb(FARBE.blech);
+    const BLAU = rgb(FARBE.nachher);
+    let y = seite.newPage('Biegefolge');
+
+    // Kopf: Profil links, Anrisstabelle rechts
+    const pb = 66;
+    doc.setDrawColor(227, 231, 235);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(margin, y, pb, 48, 2, 2, 'S');
+    pdfSzene(doc, szeneProfil(plan, sicht), margin + 1, y + 1, pb - 2, 46);
+    const konisch = plan.kette.conical;
+    const kopf = ['Linie', 'ab Kante A', 'ab Kante B', 'Bank', 'Innen', ...(sicht ? ['Sichtseite'] : [])];
+    const zeilen = plan.biegung.liste.map((b) => [String(b.linie),
+        konisch ? `${fmt(b.abA, 0)} / ${fmt(b.abAhinten, 0)}` : fmt(b.abA, 0),
+        konisch ? `${fmt(b.abB, 0)} / ${fmt(b.abBhinten, 0)}` : fmt(b.abB, 0),
+        `${fmt(b.bank)}°${b.umschlag ? ' U' : ''}`, `${fmt(b.innen)}°`,
+        ...(sicht ? [(b.turn > 0 ? 'L' : 'R') === sicht ? 'innen' : 'aussen'] : [])]);
+    let tabEnde = y + 48;
+    if (typeof doc.autoTable === 'function') {
+        doc.autoTable({
+            startY: y, margin: { left: margin + pb + 4, right: margin }, head: [kopf], body: zeilen, theme: 'grid',
+            styles: { fontSize: 9, cellPadding: 1.6, halign: 'right', textColor: [44, 62, 80] },
+            headStyles: { fillColor: [241, 243, 245], textColor: [73, 80, 87], fontStyle: 'bold', halign: 'right' },
+            columnStyles: { 0: { halign: 'center', fontStyle: 'bold' }, 3: { fontStyle: 'bold' } }
+        });
+        tabEnde = Math.max(tabEnde, doc.lastAutoTable.finalY);
+    }
+    y = tabEnde + 3;
+    pdfSzene(doc, szeneZuschnitt(plan, 900), margin, y, breite, breite * 132 / 900);
+    y += breite * 132 / 900 + 3;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(108, 117, 125);
+    const hinweis = `Masse in mm, Schenkel wie in der Abwicklung, Biegelinien anreissen und an die Vorderkante der Oberwange legen. Bank = Biegewinkel an der Abkantbank (180° - Innenwinkel), ohne Rückfederung. Grösster Biegewinkel ${fmt(max)}°, darüber vorbiegen und zudrücken. U = Umschlag.${sicht ? ' Sichtseite orange.' : ''}`;
+    const hz = doc.splitTextToSize(pdfText(hinweis), breite);
+    doc.text(hz, margin, y + 3);
+    y += hz.length * 3.4 + 4;
+
+    // Kacheln
+    const sp = 6;
+    const kw = (breite - sp) / 2;
+    const skizzeH = 36;
+    const textW = kw - 6;
+    const inhalt = (st) => {
+        doc.setFontSize(9);
+        const anw = anweisungen(st, sicht, { maxWinkel: max }).map((t, i) => doc.splitTextToSize(pdfText(`${i + 1}. ${t}`), textW));
+        doc.setFontSize(8);
+        const warn = st.warnungen.map((w) => doc.splitTextToSize(pdfText(`${w.stufe === 'kollision' ? 'KOLLISION: ' : 'Prüfen: '}${w.text}`), textW));
+        const marken = [st.wenden ? 'Blech wenden' : '', st.drehen ? 'Enden tauschen' : '', st.lageVonHand ? 'Lage von Hand' : ''].filter(Boolean);
+        const h = 13 + skizzeH + 4 + (marken.length ? 5 : 0) + anw.flat().length * 3.75 + (warn.length ? 1.5 + warn.flat().length * 3.3 : 0) + 1;
+        return { anw, warn, marken, h };
+    };
+    const kachel = (st, x, y0, h, inh) => {
+        const b = st.biegung;
+        const kol = st.warnungen.some((w) => w.stufe === 'kollision');
+        doc.setDrawColor(...(kol ? rgb(FARBE.rot) : [206, 212, 218]));
+        doc.setLineWidth(kol ? 0.6 : 0.3);
+        doc.roundedRect(x, y0, kw, h, 2, 2, 'S');
+        // Kopf: Kästchen zum Abhaken, Nummer, Linie
+        doc.setDrawColor(...DUNKEL);
+        doc.setLineWidth(0.35);
+        doc.rect(x + 3, y0 + 4, 5, 5, 'S');
+        doc.setFillColor(...DUNKEL);
+        doc.roundedRect(x + 10, y0 + 3, 9, 7, 1.2, 1.2, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(255, 255, 255);
+        doc.text(String(st.nr), x + 14.5, y0 + 8.3, { align: 'center' });
+        doc.setTextColor(...DUNKEL);
+        doc.setFontSize(11);
+        doc.text(pdfText(`Linie ${b.linie}${b.umschlag ? ' · Umschlag' : ''}`), x + 22, y0 + 8.3);
+        doc.setTextColor(...BLAU);
+        doc.setFontSize(18);
+        const grad = b.umschlag ? max : b.ziel;
+        doc.text(`${fmt(grad)}°`, x + kw - 3, y0 + 9, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(108, 117, 125);
+        doc.text(b.umschlag ? 'Bank, dann zudrücken' : 'Bank', x + kw - 3, y0 + 12, { align: 'right' });
+        // Skizze
+        let yy = y0 + 13;
+        doc.setDrawColor(238, 240, 242);
+        doc.setLineWidth(0.2);
+        doc.rect(x + 3, yy, kw - 6, skizzeH, 'S');
+        pdfSzene(doc, szeneSchritt(plan, st, sicht, { maxWinkel: max }), x + 3.5, yy + 0.5, kw - 7, skizzeH - 1);
+        yy += skizzeH + 4;
+        if (inh.marken.length) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(147, 81, 22);
+            doc.text(pdfText(inh.marken.join('  ·  ')), x + 3, yy);
+            yy += 5;
+        }
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(...DUNKEL);
+        inh.anw.forEach((zz) => { doc.text(zz, x + 3, yy); yy += zz.length * 3.75; });
+        if (inh.warn.length) {
+            yy += 1.5;
+            doc.setFontSize(8);
+            st.warnungen.forEach((w, i) => {
+                doc.setTextColor(...(w.stufe === 'kollision' ? rgb(FARBE.rot) : [147, 81, 22]));
+                doc.text(inh.warn[i], x + 3, yy);
+                yy += inh.warn[i].length * 3.3;
+            });
+        }
+    };
+    for (let i = 0; i < plan.schritte.length; i += 2) {
+        const paar = plan.schritte.slice(i, i + 2);
+        const inh = paar.map(inhalt);
+        const h = Math.max(...inh.map((x) => x.h));
+        if (y + h > unten) y = seite.newPage('Biegefolge (Fortsetzung)');
+        paar.forEach((st, j) => kachel(st, margin + j * (kw + sp), y, h, inh[j]));
+        y += h + sp;
+    }
+    return doc;
+}
+
+/** Eigenes PDF nur mit der Biegefolge (Knopf im Tab) */
+export function pdfNurBiegefolge(JsPDF, plan, sicht, kopf = {}, opt = {}) {
+    const doc = new JsPDF('p', 'mm', 'a4');
+    const margin = 15;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    let erste = true;
+    const newPage = (titel) => {
+        if (!erste) doc.addPage();
+        erste = false;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(16);
+        doc.setTextColor(44, 62, 80);
+        doc.text(pdfText(titel), margin, 18);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(100, 100, 100);
+        const zeile = [kopf.projectNumber, kopf.projectName, kopf.profileName,
+            [kopf.materialType, kopf.materialThickness ? `${kopf.materialThickness} mm` : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+        if (zeile) doc.text(pdfText(zeile), pageWidth - margin, 18, { align: 'right' });
+        return 26;
+    };
+    pdfBiegefolge({ doc, margin, pageWidth, pageHeight, newPage }, plan, sicht, opt);
+    const n = doc.internal.getNumberOfPages();
+    const datum = (opt.datum || new Date()).toLocaleDateString('de-CH');
+    for (let i = 1; i <= n; i++) {
+        doc.setPage(i);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text(`Seite ${i} von ${n}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+        doc.text(`Erstellt mit openBender · ${datum}`, margin, pageHeight - 8);
+    }
+    return doc;
+}
+
+/** Dateiname wie die übrigen PDFs: Projekt_Profil_Biegefolge_Datum_Zeit.pdf */
+export function pdfDateiname(kopf = {}, jetzt = new Date()) {
+    const teil = (t) => String(t || '').trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '-');
+    const zwei = (z) => String(z).padStart(2, '0');
+    const stempel = `${jetzt.getFullYear()}-${zwei(jetzt.getMonth() + 1)}-${zwei(jetzt.getDate())}_${zwei(jetzt.getHours())}${zwei(jetzt.getMinutes())}`;
+    return [teil(kopf.projectNumber), teil(kopf.profileName), 'Biegefolge', stempel].filter(Boolean).join('_') + '.pdf';
 }
 
 /** Text-Anweisungen eines Schritts */
@@ -542,6 +793,7 @@ const STIL = `
 .bf-kopf .bf-status { flex: 1 1 200px; color: #495057; }
 .bf-knopf { min-height: 48px; padding: 8px 16px; font-size: 1rem; font-weight: bold; border: 2px solid #ced4da; background: #f8f9fa; color: #2c3e50; border-radius: 8px; cursor: pointer; }
 .bf-knopf:disabled { opacity: .35; cursor: default; }
+.bf-knopf.bf-druck { border-color: #2471a3; background: #eaf2f8; color: #1f618d; }
 .bf-schritte { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 .bf-schritt { background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .bf-schritt.kollision { border-color: #c0392b; box-shadow: 0 0 0 1px #c0392b inset; }
@@ -604,7 +856,7 @@ function vervollstaendige(d) {
 export default {
     id: 'biegefolge',
     name: 'Biegefolge',
-    version: '0.1.0',
+    version: '0.2.0',
     apiVersion: 1,
     author: 'Bastian',
     description: 'Biegereihenfolge für die Handabkantbank: Anrissmasse, Winkel an der Bank, Lage des Blechs je Biegung und Sichtseite.',
@@ -664,6 +916,33 @@ export default {
             api.data.set(daten);
             api.canvas.redraw();
         };
+
+        // Plan eines Profils (für Tab und PDF): gespeicherte Reihenfolge, sonst Vorschlag
+        const planFuer = (profil, d) => {
+            const p = planen(profil, { maxWinkel: maxWinkel(), reihenfolge: d.reihenfolge, lage: d.lage });
+            // gespeicherte Reihenfolge passt nicht mehr zum Profil: auch die Lagen verwerfen
+            return !p.fehler && d.reihenfolge && !p.vonHand ? planen(profil, { maxWinkel: maxWinkel() }) : p;
+        };
+
+        // Zusatzseiten im PDF-Rüstauftrag (Auswahl im PDF-Dialog, zuerst aus)
+        api.pdf.addPages((pdf) => {
+            const d = vervollstaendige(api.data.get());
+            const p = planFuer(pdf.profile, d);
+            if (p.fehler || !p.schritte.length) return;
+            pdfBiegefolge(pdf, p, d.sicht, { maxWinkel: maxWinkel() });
+        }, { id: 'folge', label: 'Biegefolge (Lage in der Abkantbank je Biegung)', standard: false });
+
+        async function pdfDrucken() {
+            const JsPDF = api.libs.jsPDF;
+            if (!JsPDF) {
+                api.ui.toast('Die PDF-Bibliothek ist nicht geladen. Ohne Internet geht das PDF noch nicht.', 'warning', 6000);
+                return;
+            }
+            const kopf = api.project.get() || {};
+            const jetzt = new Date();
+            const doc = pdfNurBiegefolge(JsPDF, plan, daten.sicht, kopf, { maxWinkel: maxWinkel(), datum: jetzt });
+            await api.ui.saveFile(pdfDateiname(kopf, jetzt), doc.output('blob'), 'application/pdf');
+        }
 
         function zeigen() {
             daten = vervollstaendige(api.data.get());
@@ -753,6 +1032,7 @@ export default {
             <div class="bf-kopf">
                 <span class="bf-status">${esc(status)}</span>
                 <button type="button" class="bf-knopf" data-act="vorschlag"${plan.vonHand || Object.keys(daten.lage).length ? '' : ' disabled'}>Vorschlag wiederherstellen</button>
+                <button type="button" class="bf-knopf bf-druck" data-act="pdf">🖨 Biegefolge als PDF</button>
             </div>
             ${kollisionen ? `<div class="bf-meldung warnung">${kollisionen === 1 ? 'Ein Schritt stösst' : `${kollisionen} Schritte stossen`} an die Oberwange. Reihenfolge oder Lage ändern.</div>` : ''}
             <div class="bf-schritte">${karten}</div>`;
@@ -762,6 +1042,10 @@ export default {
             const t = e.target.closest('[data-act]');
             if (!t || !plan || plan.fehler) return;
             const act = t.dataset.act;
+            if (act === 'pdf') {
+                pdfDrucken().catch((err) => api.ui.toast(`PDF nicht möglich: ${err.message}`, 'warning', 6000));
+                return;
+            }
             const folge = plan.schritte.map((s) => s.biegung.linie);
             const i = Number(t.dataset.i);
             if (act === 'sicht') {
