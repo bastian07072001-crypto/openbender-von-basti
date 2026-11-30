@@ -23,3 +23,16 @@ test('Offene Längen und Schenkelnamen', () => {
     assert.equal(schenkelName(0), 'a');
     assert.equal(schenkelName(3), 'd');
 });
+
+test('Neues Profil ist leer; frühere Startlinie 0/0–0/50 wird beim Laden entfernt', async () => {
+    const { Profile } = await import('../../js/models/Profile.js');
+    const p = new Profile();
+    assert.equal(p.points.length, 0);
+    assert.equal(p.segments.length, 0);
+    assert.equal(p.istLeer(), true);
+    p.loadData({ points: [{ x: 0, y: 0 }, { x: 0, y: 50 }], segments: [{ type: 'line', startIndex: 0, endIndex: 1 }] });
+    assert.equal(p.points.length, 0);
+    p.loadData({ points: [{ x: 0, y: 0 }, { x: 0, y: 60 }], segments: [{ type: 'line', startIndex: 0, endIndex: 1 }] });
+    assert.equal(p.points.length, 2);
+    assert.equal(p.istLeer(), false);
+});

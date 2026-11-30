@@ -23,10 +23,16 @@ export class Profile {
     }
 
     initDefaultProfile() {
-        // Startlinie: (0,0) bis (0,50)
-        const p0 = this.addPoint(0, 0);
-        const p1 = this.addPoint(0, 50);
-        this.addSegment(p0, p1);
+        // Neues Profil ist leer (früher eine Startlinie 0/0 bis 0/50): Der
+        // erste Tipp im Linien-Modus setzt den Anfangspunkt, oder man skizziert.
+    }
+
+    /** Leer: keine Schenkel, oder nur die frühere Startlinie 0/0–0/50 (ältere Dateien) */
+    istLeer() {
+        if (this.segments.length === 0) return true;
+        if (this.segments.length !== 1 || this.points.length !== 2) return false;
+        const [a, b] = this.points;
+        return a.x === 0 && a.y === 0 && b.x === 0 && b.y === 50;
     }
 
     addPoint(x, y) {
@@ -220,6 +226,11 @@ export class Profile {
         });
         this.setConical(data.conical === true);
         this.activeSide = 'front';
+        // frühere Startlinie eines unberührten Profils nicht mehr anzeigen
+        if (this.segments.length && this.istLeer()) {
+            this.points = [];
+            this.segments = [];
+        }
         this.reclassifySegments();
     }
 
