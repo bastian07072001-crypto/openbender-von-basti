@@ -316,9 +316,9 @@ document.addEventListener('DOMContentLoaded', () => {
         let typeId = 'profile';
         if (arten.length > 1) {
             typeId = await moduleHost.ui.openNewDialog(arten, {
-                title: 'Neues Ausmass',
+                title: 'Neues Blech',
                 text: 'Was möchtest du dem Projekt hinzufügen?',
-                note: 'Das neue Ausmass kommt hinter das aktive. Projekt-Nr., Projekt-Name und Zeichner gelten für alle Ausmasse.'
+                note: 'Das neue Blech kommt hinter das aktive. Projekt-Nr., Projekt-Name und Zeichner gelten für alle Ausmasse.'
             });
             if (!typeId) return false;
         }
