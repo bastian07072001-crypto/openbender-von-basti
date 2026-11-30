@@ -411,6 +411,8 @@ export class LabelEditController {
 
         seg.lengthLocked = this.pendingLocked;
         seg.lockedLength = this.pendingLocked ? newValue : undefined;
+        // Länge aus einer Skizze ist damit eingetragen (siehe js/skizze/MassZonen.js)
+        delete seg.massOffen;
     }
 
     // Ändert einen Winkel, OHNE irgendeine Länge oder einen anderen Winkel

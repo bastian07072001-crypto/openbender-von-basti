@@ -3784,3 +3784,129 @@ body.profil-gesperrt[data-doc-type="profile"] .sperr-hinweis {
     opacity: 0.45;
     cursor: not-allowed;
 }
+
+/* ===== Skizze (✏️) und Masse freihand schreiben (✍️), js/skizze/ ===== */
+body.profil-gesperrt #btn-skizze,
+body.profil-gesperrt #btn-masse {
+    opacity: 0.35;
+}
+
+body.skizze-aktiv #canvas {
+    cursor: crosshair;
+}
+
+.skizze-tinte {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 15;
+}
+
+.skizze-tinte.hidden,
+.skizze-leiste.hidden,
+.mass-zonen.hidden {
+    display: none;
+}
+
+.skizze-leiste {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #e67e22;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    color: #2c3e50;
+    font-size: 15px;
+}
+
+.skizze-leiste .sk-text {
+    max-width: 420px;
+}
+
+.skizze-leiste .sk-tasten {
+    display: flex;
+    gap: 8px;
+}
+
+.skizze-leiste button {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid #ced4da;
+    background: #f8f9fa;
+    color: #2c3e50;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.skizze-leiste .sk-ok {
+    background: #e67e22;
+    border-color: #d35400;
+    color: #fff;
+}
+
+.skizze-leiste button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Schreibzonen: unsichtbare Textfelder über den Massen (Apple Pencil, Scribble) */
+.mass-zonen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+}
+
+.mass-zone {
+    position: absolute;
+    pointer-events: auto;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #d35400;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    caret-color: #d35400;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
+}
+
+.mass-zone:focus,
+.mass-zone.schreibt {
+    background: rgba(253, 235, 208, 0.85);
+    box-shadow: inset 0 0 0 2px #e67e22;
+}
+
+@media (max-width: 640px) {
+    .skizze-leiste {
+        font-size: 14px;
+        bottom: 8px;
+    }
+}
+
+/* Während der Skizze keine Schreibzonen: der Stift soll zeichnen, nicht schreiben */
+body.skizze-aktiv .mass-zonen {
+    display: none;
+}
