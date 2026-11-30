@@ -3948,3 +3948,311 @@ body.skizze-aktiv .mass-zonen {
 @media (max-width: 640px) {
     .se-bild svg { width: 110px; height: 74px; }
 }
+
+/* ===== Baustellen-Übersicht (js/controllers/BaustellenController.js) =====
+   Startseite über der ganzen Oberfläche; Dialoge (200) und Meldungen liegen darüber */
+.baustellen {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: #f0f2f5;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.baustellen.hidden {
+    display: none;
+}
+
+.bs-kopf {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #2c3e50;
+    color: #fff;
+    padding: 14px 20px;
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+}
+
+.bs-kopf h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    flex: 1 1 auto;
+}
+
+.bs-anzahl {
+    font-weight: normal;
+    color: #aeb9c4;
+}
+
+.bs-aktionen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.bs-btn {
+    min-height: 48px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #34495e;
+    color: #ecf0f1;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.bs-btn:hover {
+    background: #3d566e;
+}
+
+.bs-btn-neu {
+    background: #27ae60;
+    color: #fff;
+    font-size: 1.1rem;
+}
+
+.bs-btn-neu:hover {
+    background: #2ecc71;
+}
+
+.bs-inhalt {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.bs-suche {
+    width: 100%;
+    max-width: 420px;
+    min-height: 46px;
+    margin-bottom: 16px;
+    padding: 8px 14px;
+    font-size: 1rem;
+    border: 1px solid #ccd3da;
+    border-radius: 8px;
+}
+
+.bs-suche[hidden] {
+    display: none;
+}
+
+.bs-liste {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+}
+
+.bs-karte {
+    display: flex;
+    align-items: stretch;
+    background: #fff;
+    border: 2px solid #dde3e8;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.bs-karte.bs-offen {
+    border-color: #1abc9c;
+}
+
+.bs-oeffnen {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border: none;
+    background: none;
+    text-align: left;
+    font: inherit;
+    color: #2c3e50;
+    cursor: pointer;
+}
+
+.bs-oeffnen:hover,
+.bs-oeffnen:active {
+    background: #f4f8f7;
+}
+
+.bs-thumb {
+    flex: 0 0 84px;
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f7f9fa;
+    border-radius: 6px;
+}
+
+.bs-thumb svg {
+    width: 100%;
+    height: 100%;
+}
+
+.bs-thumb-leer {
+    font-size: 2rem;
+    opacity: 0.6;
+}
+
+.bs-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.bs-text strong {
+    font-size: 1.15rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bs-text span {
+    color: #5d6d7e;
+    font-size: 0.92rem;
+}
+
+.bs-text .bs-wann {
+    color: #8395a7;
+    font-size: 0.85rem;
+}
+
+.bs-mehr {
+    flex: 0 0 56px;
+    border: none;
+    border-left: 1px solid #eef1f4;
+    background: none;
+    font-size: 1.6rem;
+    color: #5d6d7e;
+    cursor: pointer;
+}
+
+.bs-mehr:hover,
+.bs-mehr:active {
+    background: #f4f8f7;
+}
+
+.bs-leer {
+    grid-column: 1 / -1;
+    padding: 30px 10px;
+    text-align: center;
+    color: #5d6d7e;
+}
+
+.bs-leer-gross {
+    font-size: 1.3rem;
+    color: #2c3e50;
+}
+
+.bs-hinweis {
+    margin: 28px 0 0;
+    color: #8395a7;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+/* Knopf „🏠 Baustellen“ links in der Reiterleiste, darunter die offene Baustelle */
+.bs-knopf {
+    display: none;
+}
+
+body.mit-baustellen .bs-knopf {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 14px;
+    border: none;
+    border-radius: 8px 8px 0 0;
+    background: #1f2d3a;
+    color: #ecf0f1;
+    font-weight: bold;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+body.mit-baustellen .bs-knopf:hover {
+    background: #16222d;
+}
+
+.bs-knopf-titel {
+    white-space: nowrap;
+}
+
+.bs-knopf-name {
+    font-weight: normal;
+    font-size: 0.8rem;
+    color: #aeb9c4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bs-knopf-name:empty {
+    display: none;
+}
+
+@media (max-width: 1100px) {
+    body.mit-baustellen .bs-knopf {
+        max-width: 170px;
+    }
+}
+
+/* Handy: nur das Haus */
+@media (max-width: 640px) {
+    body.mit-baustellen .bs-knopf {
+        padding: 4px 10px;
+        max-width: 64px;
+        align-items: center;
+    }
+
+    .bs-knopf-wort,
+    .bs-knopf-name {
+        display: none;
+    }
+
+    .bs-kopf {
+        padding: 10px 14px;
+        padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    }
+
+    .bs-kopf h1 {
+        font-size: 1.25rem;
+    }
+
+    .bs-aktionen {
+        width: 100%;
+    }
+
+    .bs-btn {
+        flex: 1 1 auto;
+        padding: 10px 12px;
+    }
+
+    .bs-btn-neu {
+        flex-basis: 100%;
+    }
+
+    .bs-inhalt {
+        padding: 14px;
+    }
+
+    .bs-liste {
+        grid-template-columns: 1fr;
+    }
+}

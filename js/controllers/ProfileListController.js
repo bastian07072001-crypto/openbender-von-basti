@@ -134,9 +134,9 @@ export class ProfileListController {
         this.el.setAttribute('aria-label', ausmass ? 'Ausmasse des Projekts' : 'Profile des Projekts');
         const neu = this.el.querySelector('[data-aktion="neu"]');
         if (neu) {
-            neu.title = ausmass ? 'Neues Ausmass im Projekt (Blechprofil, Blindpaneel …)' : 'Neues Blechprofil im Projekt';
+            neu.title = ausmass ? 'Neues Blech im Projekt (Blechprofil, Gaubenwange …)' : 'Neues Blechprofil im Projekt';
             const t = neu.querySelector('.pl-neu-text');
-            if (t) t.textContent = ausmass ? ' Neues Ausmass' : ' Neues Profil';
+            if (t) t.textContent = ' Neues Blech';
         }
         const handy = document.querySelector('#mobile-menu [data-action="profile"]');
         if (handy) handy.textContent = ausmass ? '☰ Ausmasse des Projekts …' : '☰ Profile des Projekts …';

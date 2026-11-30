@@ -255,9 +255,9 @@ Zahlen kommen als `Number` zurück, `check` als `true` oder `false`.
 
 Ein Projekt ist eine Sammlung von **Ausmassen** (Leiste links). Jedes Ausmass hat eine Art: „Blechprofil“ (Grundart von OpenBender) oder eine Dokumentart eines Moduls, z.B. ein Blindpaneel. Tabs, Toolbar, PDF und DXF richten sich nach dem aktiven Ausmass; ein Klick auf eine Karte der Leiste wechselt auch die Art.
 
-- **Neu** (Toolbar) beginnt ein neues Projekt und fragt, womit es beginnt.
-- **+ Neues Ausmass** (Leiste) fügt dem Projekt eines hinzu und fragt nach der Art.
-- Gibt es keine Modul-Dokumentarten, heisst der Knopf „+ Neues Profil“, und beide legen ohne Dialog ein Blechprofil an.
+- **Neu** (Toolbar) beginnt ein neues Projekt und fragt, womit es beginnt. Mit der Baustellen-Übersicht (Startseite, alles ausser ERP-Betrieb) legt „Neu“ stattdessen eine neue Baustelle an; sie beginnt mit einem Blechprofil.
+- **+ Neues Blech** (Leiste) fügt dem Projekt eines hinzu und fragt nach der Art.
+- Gibt es keine Modul-Dokumentarten, heisst der Knopf ebenfalls „+ Neues Blech“, und beide legen ohne Dialog ein Blechprofil an.
 
 **`addType({ id, name, shortName?, description, icon, mainTab, coreTabs?, hideCutlist?, onNew?, exports?, preview?, split? })`**
 
@@ -269,7 +269,7 @@ Ein Projekt ist eine Sammlung von **Ausmassen** (Leiste links). Jedes Ausmass ha
 | `mainTab` | `key` des eigenen Tabs (von `addTab` mit `docType: id`), der beim Öffnen gezeigt wird |
 | `coreTabs` | Welche Tabs von OpenBender sichtbar bleiben: `'profile'`, `'cutlist'`, `'zuschnitt'`, `'vorschau'`. Standard ist `['cutlist']` (Projektdaten). |
 | `hideCutlist` | `true`: Im Tab „Stückliste & Projekt“ nur die Projektdaten zeigen; der Tab heisst dann „Projekt“. |
-| `onNew({ from })` | Wird nach „Neues Projekt“ bzw. „Neues Ausmass“ mit dieser Art aufgerufen, z.B. um `api.data` mit leeren Daten zu füllen. `from` sind die Modul-Daten des bisher aktiven Ausmasses, wenn es von derselben Art ist (sonst `null`) – zum Übernehmen von Einstellungen als Vorschlag. |
+| `onNew({ from })` | Wird nach „Neues Projekt“ bzw. „Neues Blech“ mit dieser Art aufgerufen, z.B. um `api.data` mit leeren Daten zu füllen. `from` sind die Modul-Daten des bisher aktiven Ausmasses, wenn es von derselben Art ist (sonst `null`) – zum Übernehmen von Einstellungen als Vorschlag. |
 | `preview(daten)` | Vorschau auf der Karte in der Leiste und im Datei-Browser. Bekommt die Modul-Daten des Ausmasses (wie `api.data.get()`, nur gelesen) und liefert `{ thumbnail: SVG-Text, text }`. `text` steht unter dem Namen. Ohne `preview` zeigt die Karte das `icon`. |
 | `split(daten)` | Optional: ein Ausmass in mehrere aufteilen, z.B. ältere Daten mit mehreren Teilen. Liefert `[{ name, data }, …]` oder `null`. Bei mehr als einem Teil ersetzt jeder Teil das Ausmass (der erste behält dessen `id`). Wird beim Öffnen einer Datei, beim Start und beim Einschalten des Moduls aufgerufen. |
 | `exports: { pdf(), dxf() }` | Was die Toolbar-Buttons **PDF** und **DXF** tun, wenn ein Ausmass dieser Art aktiv ist (dürfen `async` sein). Fehlt eine Funktion, meldet der Button „noch nicht verfügbar“. |
