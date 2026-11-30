@@ -41,6 +41,7 @@ import { StiftNotizen } from './controllers/StiftNotizen.js';
 import { SkizzenModus } from './skizze/SkizzenModus.js';
 import { MassZonen, offeneLaengen, schenkelName } from './skizze/MassZonen.js';
 import { buildProfile } from './modules/ModuleData.js';
+import { SkizzeEinfuegen } from './skizze/SkizzeEinfuegen.js';
 import { ANGLE_MODE_EVENT } from './utils/AngleMode.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2154,6 +2155,46 @@ document.addEventListener('DOMContentLoaded', () => {
         onSelected: () => autosave.schedule()
     });
     profileList.setVisible(true);
+
+    // 📋 Skizze einfügen: Antwort der Claude-App (Foto der Handskizze) als
+    // neue Profile hinter dem aktiven anlegen, siehe js/skizze/SkizzeEinfuegen.js
+    new SkizzeEinfuegen({
+        button: document.getElementById('btn-skizze-einfuegen'),
+        ui: moduleHost.ui,
+        anlegen: (bleche) => {
+            // Ein leeres Startprofil (neues Projekt) wird ersetzt statt stehen zu bleiben
+            const vorher = projectStore.sync();
+            const g = vorher.profile || {};
+            const leer = projectStore.count === 1 && (vorher.type || 'profile') === 'profile'
+                && !(vorher.fields.profileName || '').trim() && !(vorher.cutlist || []).length
+                && !(vorher.notes || []).length && (g.points || []).length <= 2 && (g.segments || []).length <= 1;
+            const neu = [];
+            bleche.forEach(b => {
+                const entry = projectStore.add('profile');
+                const data = buildProfile(b.steps, { direction: b.direction });
+                b.offen.forEach(i => { if (data.segments[i]) data.segments[i].massOffen = true; });
+                entry.profile = data;
+                entry.cutlist = b.cutlist.map(c => ({ ...c }));
+                entry.fields.profileName = b.name;
+                projectStore.apply(entry);
+                neu.push(entry.id);
+            });
+            if (!neu.length) return 0;
+            if (leer) projectStore.remove(vorher.id, artBearbeitbar);
+            projectStore.select(neu[0]);
+            if (currentTab !== 'profile') switchTab('profile');
+            fitProfileToView();
+            if (offeneLaengen(profile).length) massZonen.setzen(true, { leise: true });
+            profileList.render();
+            markChanged();
+            requestRedraw();
+            const offen = bleche.reduce((n, b) => n + b.offen.length, 0);
+            Toast.show(`${neu.length} ${neu.length === 1 ? 'Profil' : 'Profile'} aus der Skizze angelegt.`
+                + (offen ? ` ${offen} ${offen === 1 ? 'Länge ist' : 'Längen sind'} noch offen (orange).` : '')
+                + ' Winkel und Biegerichtung bitte prüfen.', 'info', 7000);
+            return neu.length;
+        }
+    });
     globalEventBus.on('profile:updated', () => profileList.schedule());
     globalEventBus.on('cutting:changed', () => profileList.schedule());
     // Änderungen in Modul-Tabs (z.B. Paneel geändert): Karte nachführen

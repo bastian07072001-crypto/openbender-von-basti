@@ -1,0 +1,107 @@
+{
+  "openbender_skizze": 1,
+  "bleche": [
+    {
+      "name": "Blech 1",
+      "schenkel": [
+        {
+          "laenge": 15,
+          "richtung": 215
+        },
+        {
+          "laenge": 40,
+          "richtung": 90,
+          "winkel_geschaetzt": 135
+        },
+        {
+          "laenge": 300,
+          "richtung": 0
+        },
+        {
+          "laenge": 40,
+          "richtung": 270
+        },
+        {
+          "laenge": 15,
+          "richtung": 140,
+          "winkel_geschaetzt": 135
+        }
+      ],
+      "stueckliste": [],
+      "hinweis": "Die beiden 15er laufen schräg nach innen, Winkel geschätzt."
+    },
+    {
+      "name": "Blech 2",
+      "schenkel": [
+        {
+          "laenge": 9,
+          "richtung": 90
+        },
+        {
+          "laenge": 12,
+          "richtung": 0,
+          "winkel_geschaetzt": 90
+        },
+        {
+          "laenge": 26,
+          "richtung": 270,
+          "winkel_geschaetzt": 90
+        },
+        {
+          "laenge": 250,
+          "richtung": 0,
+          "winkel_geschaetzt": 90
+        },
+        {
+          "laenge": 25,
+          "richtung": 90,
+          "winkel_geschaetzt": 90
+        },
+        {
+          "laenge": 9,
+          "richtung": 180,
+          "winkel_geschaetzt": 90
+        }
+      ],
+      "stueckliste": [],
+      "hinweis": "Links 26, rechts 25 – bitte prüfen, ob das so gemeint ist."
+    },
+    {
+      "name": "Blech 3",
+      "schenkel": [
+        {
+          "laenge": 15,
+          "richtung": 70
+        },
+        {
+          "laenge": 20,
+          "richtung": 250,
+          "umschlag": true,
+          "umschlag_seite": "links"
+        },
+        {
+          "laenge": 40,
+          "richtung": 270,
+          "winkel_geschaetzt": 20
+        },
+        {
+          "laenge": 25,
+          "richtung": 320,
+          "winkel_geschaetzt": 45
+        },
+        {
+          "laenge": 50,
+          "richtung": 270,
+          "winkel_geschaetzt": 45
+        },
+        {
+          "laenge": 15,
+          "richtung": 140,
+          "winkel_geschaetzt": 135
+        }
+      ],
+      "stueckliste": [],
+      "hinweis": "Oben vermutlich ein Umschlag 15 auf dem 20er (zwei parallele Striche). Seite des Umschlags geschätzt."
+    }
+  ]
+}
