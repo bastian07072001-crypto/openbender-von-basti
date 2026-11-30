@@ -572,7 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
             projectController.setFormData(readProjectFile(restored).project);
             projectStore.load(restored);
             restoredSomething = projectStore.count > 1
-                || profile.points.length > 2
+                || !profile.istLeer()
                 || cutlistController.items.length > 0
                 || Object.values(projectController.getFormData()).some(v => v);
         } catch (e) {

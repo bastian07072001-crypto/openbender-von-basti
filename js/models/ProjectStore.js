@@ -47,7 +47,8 @@ export const newProfileId = () => {
 };
 
 /** Startprofil wie im Profile-Modell: eine Linie (0,0)–(0,50) */
-const emptyGeometry = () => ({ points: [{ x: 0, y: 0 }, { x: 0, y: 50 }], segments: [{ type: 'line', startIndex: 0, endIndex: 1 }], conical: false });
+// Neues Profil: ganz leer, der erste Tipp (Linie) oder Strich (Skizze) setzt den Anfang
+const emptyGeometry = () => ({ points: [], segments: [], conical: false });
 
 const entryToFile = (e) => ({
     id: e.id,
