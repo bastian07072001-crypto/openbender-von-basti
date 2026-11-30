@@ -1,6 +1,7 @@
 import { globalEventBus } from '../utils/EventBus.js';
 import { Geometry } from '../utils/Geometry.js';
 import { DimensionLayout } from '../utils/DimensionLayout.js';
+import { AngleMode } from '../utils/AngleMode.js';
 
 // Seitlicher Versatz (mm) für die schematische Umschlag-Darstellung: Ein
 // Umschlag/Saum (siehe HEM_OPEN_ANGLE_THRESHOLD_DEG in Profile.js) wird nicht
@@ -306,7 +307,7 @@ export class CanvasRenderer {
 
         // Leistung: Beim Verschieben der Ansicht ändert sich das Profil nicht –
         // die Platzierung der Masse wird dann wiederverwendet.
-        const cacheKey = JSON.stringify([points, segments, ghostPoints, Math.round(s * 1000)]);
+        const cacheKey = JSON.stringify([points, segments, ghostPoints, Math.round(s * 1000), AngleMode.key()]);
         let layout = this.dimensionCache && this.dimensionCache.key === cacheKey ? this.dimensionCache.layout : null;
         if (!layout) layout = DimensionLayout.compute(points, segments, {
             textHeight: LABEL_FONT_SIZE,
@@ -317,7 +318,7 @@ export class CanvasRenderer {
                 ctx.restore();
                 return w;
             },
-            decorate: (text, locked) => locked ? `🔒 ${text}` : text,
+            decorate: (text, locked, warn) => `${warn ? '⚠ ' : ''}${locked ? '🔒 ' : ''}${text}`,
             dimOffset: 5,
             offsetStep: 8,
             maxOffsetSteps: 3,
@@ -335,6 +336,7 @@ export class CanvasRenderer {
 
         const LENGTH_COLOR = '#27ae60';
         const ANGLE_COLOR = '#8e44ad';
+        const WARN_COLOR = '#c0392b'; // Biegewinkel über dem Maximum der Abkantbank
         const thin = 1 / s;
 
         layout.lengths.forEach(dim => {
@@ -343,14 +345,16 @@ export class CanvasRenderer {
         });
 
         layout.angles.forEach(angle => {
-            if (angle.arc) this.strokePolyline(ctx, angle.arc, ANGLE_COLOR, thin);
-            if (angle.square) this.strokePolyline(ctx, angle.square, ANGLE_COLOR, thin);
-            if (angle.leader) this.strokePolyline(ctx, angle.leader, ANGLE_COLOR, thin);
+            const color = angle.warn ? WARN_COLOR : ANGLE_COLOR;
+            if (angle.arc) this.strokePolyline(ctx, angle.arc, color, thin);
+            if (angle.ext) this.strokePolyline(ctx, angle.ext, color, thin * 0.7);
+            if (angle.square) this.strokePolyline(ctx, angle.square, color, thin);
+            if (angle.leader) this.strokePolyline(ctx, angle.leader, color, thin);
         });
 
         layout.labels.forEach(label => {
             if (label.hitOnly) return;
-            const color = label.type === 'angle' ? ANGLE_COLOR : LENGTH_COLOR;
+            const color = label.type === 'angle' ? (label.warn ? WARN_COLOR : ANGLE_COLOR) : LENGTH_COLOR;
             this.drawText(ctx, label.text, label.x, label.y, color);
         });
 
@@ -386,8 +390,14 @@ export class CanvasRenderer {
     }
 
     // --- WINKEL-VORSCHAU BEIM ZEICHNEN (nur Live-Vorschau) ---
+    // angleDeg ist der Innenwinkel; angezeigt wird je nach Einstellung der
+    // Biegewinkel (Bogen ab der Verlängerung des vorigen Schenkels) oder der
+    // Innenwinkel (siehe AngleMode).
     drawAngleArc(ctx, p1, vertex, p2, angleDeg, isPreview = true) {
-        const a1 = Math.atan2(p1.y - vertex.y, p1.x - vertex.x);
+        const bend = AngleMode.isBend();
+        const a1 = bend
+            ? Math.atan2(vertex.y - p1.y, vertex.x - p1.x)
+            : Math.atan2(p1.y - vertex.y, p1.x - vertex.x);
         const a2 = Math.atan2(p2.y - vertex.y, p2.x - vertex.x);
         const radius = 7;
 
@@ -395,10 +405,15 @@ export class CanvasRenderer {
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
 
-        const color = isPreview ? '#e67e22' : '#8e44ad';
+        const color = AngleMode.overMax(angleDeg) ? '#c0392b' : (isPreview ? '#e67e22' : '#8e44ad');
 
         ctx.save();
         ctx.beginPath();
+        if (bend) {
+            ctx.moveTo(vertex.x, vertex.y);
+            ctx.lineTo(vertex.x + Math.cos(a1) * radius * 1.3, vertex.y + Math.sin(a1) * radius * 1.3);
+            ctx.moveTo(vertex.x + Math.cos(a1) * radius, vertex.y + Math.sin(a1) * radius);
+        }
         ctx.arc(vertex.x, vertex.y, radius, a1, a1 + diff, diff < 0);
         ctx.strokeStyle = color;
         ctx.lineWidth = 0.4;
@@ -408,7 +423,7 @@ export class CanvasRenderer {
 
         const mid = a1 + diff / 2;
         const textDist = radius + 5;
-        this.drawText(ctx, `${Math.round(angleDeg)}°`, vertex.x + Math.cos(mid) * textDist, vertex.y + Math.sin(mid) * textDist, color);
+        this.drawText(ctx, `${Math.round(AngleMode.display(angleDeg))}°`, vertex.x + Math.cos(mid) * textDist, vertex.y + Math.sin(mid) * textDist, color);
     }
 
     // --- PUNKTE RENDERN ---

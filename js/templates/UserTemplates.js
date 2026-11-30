@@ -13,12 +13,17 @@
  *     params: [{ key, label, kind: 'length' | 'angle', index, value }] }
  *
  *   kind 'length': Länge von Schenkel index
- *   kind 'angle':  Innenwinkel zwischen Schenkel index-1 und index (wie im
- *                  Editor angezeigt); die Knickrichtung bleibt wie gezeichnet
+ *   kind 'angle':  Innenwinkel zwischen Schenkel index-1 und index; die
+ *                  Knickrichtung bleibt wie gezeichnet. Gespeichert wird
+ *                  immer der Innenwinkel, in den Dialogen steht der Winkel wie
+ *                  im Editor eingestellt (Biegewinkel oder Innenwinkel, siehe
+ *                  AngleMode). Die Eingabefelder (templateFields) und
+ *                  stepsWithValues arbeiten mit diesem angezeigten Wert.
  */
 import { FolderStorage } from '../storage/FolderStorage.js';
 import { ErpStorage } from '../storage/ErpStorage.js';
 import { buildProfile } from '../modules/ModuleData.js';
+import { AngleMode } from '../utils/AngleMode.js';
 
 export const TEMPLATE_DIR = 'Vorlagen';
 const FORMAT = 'openbender-vorlage';
@@ -91,7 +96,33 @@ export function innerAngle(turn) {
     return round(180 - Math.abs(turn), 100);
 }
 
-/** Schenkel einer Vorlage mit eingesetzten Werten (für api.profile.build) */
+/** Winkel wie im Editor angezeigt (Biege- oder Innenwinkel) aus dem Innenwinkel */
+export function shownAngle(inner) {
+    return round(AngleMode.display(inner), 100);
+}
+
+/**
+ * Werte der Eingabefelder (Winkel wie angezeigt) ↔ gemerkte Werte
+ * (Winkel als Innenwinkel, damit sie nach dem Umschalten der Anzeige
+ * gleich bleiben).
+ */
+export function valuesToInner(template, values) {
+    return convertAngles(template, values, v => round(AngleMode.toInner(v), 100));
+}
+export function valuesToShown(template, values) {
+    return convertAngles(template, values, v => shownAngle(v));
+}
+function convertAngles(template, values, fn) {
+    const out = { ...(values || {}) };
+    (template.params || []).forEach(p => {
+        if (p.kind !== 'angle') return;
+        const v = Number(out[p.key]);
+        if (out[p.key] !== undefined && out[p.key] !== '' && Number.isFinite(v)) out[p.key] = fn(v);
+    });
+    return out;
+}
+
+/** Schenkel einer Vorlage mit eingesetzten Werten (für api.profile.build), Winkel wie angezeigt */
 export function stepsWithValues(template, values) {
     const steps = template.steps.map(s => ({ ...s }));
     (template.params || []).forEach(p => {
@@ -105,7 +136,7 @@ export function stepsWithValues(template, values) {
         }
         if (p.kind === 'angle' && steps[p.index]) {
             const sign = steps[p.index].turn < 0 ? -1 : 1;
-            steps[p.index].turn = sign * (180 - v);
+            steps[p.index].turn = sign * (180 - AngleMode.toInner(v));
         }
     });
     return steps;
@@ -114,7 +145,7 @@ export function stepsWithValues(template, values) {
 /** Eingabefelder der Vorlage (für den Vorlagen-Dialog) */
 export function templateFields(template) {
     return (template.params || []).map(p => (p.kind === 'angle'
-        ? { key: p.key, label: p.label, type: 'number', unit: '°', value: p.value, min: 0, max: 180 }
+        ? { key: p.key, label: p.label, type: 'number', unit: '°', value: shownAngle(p.value), min: 0, max: 180 }
         : { key: p.key, label: p.label, type: 'number', unit: 'mm', value: p.value, min: 1 }));
 }
 
