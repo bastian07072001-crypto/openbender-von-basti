@@ -1526,6 +1526,24 @@ flex-shrink: 0;
     word-break: break-all;
 }
 
+.settings-page h3.opt-section {
+    margin-top: 22px;
+}
+
+.opt-input {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 1rem;
+    border: 1px solid #ccd3db;
+    border-radius: 6px;
+    background: #fff;
+    color: #2c3e50;
+}
+
+.opt-input-num {
+    width: 90px;
+}
+
 .opt-note {
     margin: 6px 0 0;
     color: #7f8c8d;

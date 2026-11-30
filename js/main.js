@@ -38,6 +38,7 @@ import { Materials, CHANGED_EVENT as MATERIALS_CHANGED } from './utils/Materials
 import { Textures } from './utils/Textures.js';
 import { ProfilSperre } from './controllers/ProfilSperre.js';
 import { StiftNotizen } from './controllers/StiftNotizen.js';
+import { ANGLE_MODE_EVENT } from './utils/AngleMode.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('canvas');
@@ -2137,6 +2138,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (restoredSomething && !ErpStorage.isActive()) {
         Toast.show('Letzter Stand wurde wiederhergestellt.', 'info');
     }
+
+    // Winkelanzeige geändert (Einstellungen → Allgemein → Winkel)
+    document.addEventListener(ANGLE_MODE_EVENT, () => {
+        requestRedraw();
+        if (preview3DController.isVisible()) preview3DController.update3DModel();
+    });
 
     // Ersten Frame rendern
     requestRedraw();

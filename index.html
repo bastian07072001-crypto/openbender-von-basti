@@ -182,6 +182,21 @@
                         <button type="button" id="opt-folder-choose" class="status-btn">Ordner wählen</button>
                     </div>
                     <p id="opt-folder-note" class="opt-note"></p>
+                    <h3 class="opt-section">Winkel</h3>
+                    <div class="opt-row">
+                        <label class="opt-label" for="opt-angle-mode">Winkel anzeigen als</label>
+                        <select id="opt-angle-mode" class="opt-input">
+                            <option value="biege">Biegewinkel (wie Abkantbank)</option>
+                            <option value="innen">Innenwinkel zwischen den Schenkeln</option>
+                        </select>
+                    </div>
+                    <p class="opt-note">Biegewinkel = 180° − Innenwinkel: 0° = gerade, 90° = rechtwinklig, ein spitzer Winkel von 39° innen wird 141° gebogen. Gilt für Zeichnen, Eingabe, PDF und 3D. Geometrie und DXF ändern sich nicht.</p>
+                    <div class="opt-row">
+                        <label class="opt-label" for="opt-max-bend">Max. Biegewinkel der Abkantbank</label>
+                        <input type="number" id="opt-max-bend" class="opt-input opt-input-num" min="0" max="179" step="1" inputmode="numeric">
+                        <span class="opt-label">°</span>
+                    </div>
+                    <p class="opt-note">Kantungen über diesem Wert gehen nur mit Vorbiegen und Zudrücken und werden rot mit ⚠ markiert. 0 = kein Hinweis.</p>
                 </section>
                 <section class="settings-page" data-page="module" role="tabpanel"></section>
                 <section class="settings-page" data-page="material" role="tabpanel"></section>
