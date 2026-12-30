@@ -11,6 +11,11 @@
             "default": true
         },
         {
+            "id": "fensterbank",
+            "file": "fensterbank/module.js",
+            "default": true
+        },
+        {
             "id": "biegefolge",
             "file": "biegefolge/module.js",
             "default": true
