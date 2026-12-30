@@ -1,3 +1,5 @@
+import { symbol } from '../ui/Symbole.js';
+
 export class Toast {
     /** aktion: { label, onClick } – Knopf im Toast, z.B. „Rückgängig“ (schliesst den Toast) */
     static show(message, type = 'warning', duration = 3000, aktion = null) {
@@ -11,7 +13,7 @@ export class Toast {
 
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
-        const icon = type === 'info' ? 'ℹ️' : '⚠️';
+        const icon = symbol(type === 'info' ? 'info' : 'warnung');
         toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
         const schliessen = () => {
             toast.classList.remove('show');

@@ -1,5 +1,5 @@
 /**
- * Profil sperren (Taste 🔒 in der Toolbar).
+ * Profil sperren („Mehr“ → Profil sperren; gesperrt steht die Taste in der Toolbar).
  *
  * Ein fertiges Profil lässt sich sperren, damit es nicht versehentlich
  * geändert wird: Linie, Auswahl/Verschieben, Löschen, Rückgängig/Wiederholen,
@@ -14,6 +14,7 @@
  * Gesperrt wird an zwei Stellen: body.profil-gesperrt graut die Knöpfe aus
  * (styles.css), main.js und EventHandler fragen `gesperrt` vor jeder Änderung ab.
  */
+import { symbol } from '../ui/Symbole.js';
 import { globalEventBus } from '../utils/EventBus.js';
 
 export class ProfilSperre {
@@ -56,7 +57,7 @@ export class ProfilSperre {
             ? 'Profil ist gesperrt. Tippen hebt die Sperre auf.'
             : 'Profil sperren: Zeichnung lässt sich nicht mehr ändern, Stück × Länge mit dem Stift aufs Raster schreiben';
         this.button.innerHTML = this.gesperrt
-            ? '<span class="lbl-long">🔒 Gesperrt</span><span class="lbl-short">🔒</span>'
-            : '<span class="lbl-long">🔓 Sperren</span><span class="lbl-short">🔓</span>';
+            ? `${symbol('schloss')}<span>Gesperrt</span>`
+            : `${symbol('offen')}<span>Sperren</span>`;
     }
 }

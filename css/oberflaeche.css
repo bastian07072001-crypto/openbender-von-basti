@@ -1,0 +1,513 @@
+/* Oberfläche: Schrift, Kopfleiste, Werkzeuge, Menü „Mehr“, Bauteil-Kacheln.
+   Liegt über styles.css (dort stehen Farben und die einzelnen Ansichten). */
+
+/* Barlow liegt bei (css/fonts, Lizenz OFL.txt), damit es auch ohne Internet gleich aussieht */
+@font-face { font-family: 'Barlow'; font-weight: 400; font-display: swap; src: url('fonts/barlow-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 500; font-display: swap; src: url('fonts/barlow-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-display: swap; src: url('fonts/barlow-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-display: swap; src: url('fonts/barlow-latin-700-normal.woff2') format('woff2'); }
+
+body,
+.toast {
+    font-family: 'Barlow', 'Segoe UI', -apple-system, Roboto, sans-serif;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--haupt);
+    outline-offset: 2px;
+}
+
+.main-tabs :focus-visible,
+#toolbar :focus-visible,
+.bs-kopf :focus-visible {
+    outline-color: #8fd0c5;
+}
+
+.ic {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+}
+
+/* ===== Reiter ===== */
+.main-tabs {
+    padding: 0 8px;
+    padding-top: env(safe-area-inset-top, 0px);
+    gap: 2px;
+    background: var(--kopf);
+}
+
+.main-tab-btn,
+body.mit-baustellen .bs-knopf,
+body.mit-baustellen .bs-knopf:hover {
+    background: transparent;
+    border-radius: 0;
+}
+
+.main-tab-btn {
+    flex: 0 1 auto;
+    min-height: 50px;
+    padding: 8px 16px;
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--auf-kopf-matt);
+}
+
+.main-tab-btn.active {
+    background: transparent;
+    box-shadow: inset 0 -3px 0 #4fb3a5;
+}
+
+body.mit-baustellen .bs-knopf {
+    min-height: 50px;
+    margin-right: 10px;
+    padding: 4px 16px 4px 6px;
+    border-right: 1px solid var(--kopf-3);
+}
+
+.bs-knopf-titel {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.bs-knopf-name {
+    padding-left: 26px;
+}
+
+/* ===== Werkzeugleiste ===== */
+#toolbar,
+body.kurze-toolbar #toolbar {
+    gap: 6px;
+    padding: 8px 12px;
+    background: #ffffff;
+    color: var(--tinte);
+    border-bottom: 1px solid var(--linie);
+}
+
+#toolbar button,
+body.kurze-toolbar #toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 1px solid var(--linie);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--tinte);
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+/* wenig Platz (iPad hochkant, main.js beschriftungAnpassen): etwas enger statt zweizeilig */
+@media (min-width: 641px) {
+    body.kurze-toolbar #toolbar { gap: 4px; padding: 8px; }
+    body.kurze-toolbar #toolbar button { padding: 8px 9px; gap: 5px; font-size: 15px; min-width: 46px; }
+    body.kompakte-toolbar #toolbar button .ic { width: 19px; height: 19px; }
+}
+
+#toolbar button:hover {
+    background: var(--flaeche-2);
+}
+
+body #toolbar button.active,
+body #toolbar button.active:hover {
+    background: var(--haupt);
+    border-color: var(--haupt);
+    color: #ffffff;
+    box-shadow: none;
+}
+
+#toolbar #btn-export-pdf {
+    background: var(--haupt);
+    border-color: var(--haupt);
+    color: #ffffff;
+}
+
+#toolbar #btn-export-pdf:hover {
+    background: var(--haupt-tief);
+}
+
+#toolbar .zoom-group {
+    gap: 4px;
+    padding: 0;
+    background: none;
+}
+
+#toolbar button.side-toggle.side-back,
+#toolbar button.side-toggle.side-back:hover {
+    background: #c0392b;
+    border-color: #c0392b;
+    color: #ffffff;
+    box-shadow: none;
+}
+
+#toolbar button.lock-toggle.gesperrt,
+#toolbar button.lock-toggle.gesperrt:hover {
+    background: var(--kupfer);
+    border-color: var(--kupfer);
+    box-shadow: none;
+}
+
+body.profil-gesperrt #toolbar #btn-mode-line.active,
+body.profil-gesperrt #toolbar #btn-mode-select.active {
+    background: #ffffff;
+    border-color: var(--linie);
+    color: var(--tinte);
+    box-shadow: none;
+}
+
+/* Nur zeigen, was gerade gebraucht wird. Der Rest steht im Menü „Mehr“. */
+.nur-menue,
+#btn-mode-select:not(.active) ~ #btn-delete,
+body.profil-gesperrt #btn-delete,
+#btn-redo.disabled,
+#toolbar button.lock-toggle:not(.gesperrt),
+body:not(.masse-offen) #btn-masse[aria-pressed="false"],
+body.ohne-zeichenwerkzeuge #btn-skizze,
+body.ohne-zeichenwerkzeuge #btn-masse {
+    display: none !important;
+}
+
+/* Finger und Stift zoomen mit zwei Fingern: + und − nur mit der Maus */
+@media (pointer: coarse) {
+    #toolbar .nur-maus { display: none; }
+}
+
+@media (max-width: 1100px) {
+    #toolbar .nur-gross,
+    #toolbar .nur-maus { display: none !important; }
+}
+
+/* ===== Menü „Mehr“ ===== */
+.mobile-menu {
+    padding: 8px;
+    border: 1px solid var(--linie);
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(21, 29, 30, 0.22);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.mobile-menu button {
+    font-weight: 500;
+}
+
+.menue-schleier { display: none; }
+
+.mobile-menu:not(.hidden) ~ .menue-schleier {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+}
+
+.mm-teil {
+    display: flex;
+    flex-direction: column;
+}
+
+.mm-teil + .mm-teil {
+    border-top: 1px solid var(--linie-2);
+    margin-top: 6px;
+    padding-top: 6px;
+}
+
+.mm-titel {
+    padding: 6px 14px 2px;
+    color: var(--matt);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mobile-menu [role="menuitemcheckbox"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.mobile-menu [role="menuitemcheckbox"]::after {
+    content: '';
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border: 2px solid var(--linie);
+    border-radius: 5px;
+}
+
+.mobile-menu [role="menuitemcheckbox"][aria-checked="true"]::after {
+    border-color: var(--haupt);
+    background: var(--haupt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+
+body:not([data-tab="profile"]) .nur-zeichnen,
+body:not([data-doc-type="profile"]) .nur-zeichnen {
+    display: none;
+}
+
+@media (min-width: 641px) {
+    .mobile-menu .nur-handy { display: none; }
+    body.kompakte-toolbar .mobile-menu .nur-handy { display: block; }
+    body.kompakte-toolbar #btn-export-pdf,
+    body.kompakte-toolbar #btn-export-dxf { display: none !important; }
+}
+
+/* breites, niedriges Fenster (iPad quer): Teile nebeneinander statt langer Liste */
+@media (min-width: 900px) {
+    #mobile-menu:not(.hidden) {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    #mobile-menu .mm-teil { min-width: 236px; }
+
+    #mobile-menu .mm-teil + .mm-teil {
+        margin: 0 0 0 8px;
+        padding: 0 0 0 8px;
+        border-top: none;
+        border-left: 1px solid var(--linie-2);
+        align-self: stretch;
+    }
+
+    body:not([data-tab="profile"]) #mobile-menu .mm-teil,
+    body:not([data-doc-type="profile"]) #mobile-menu .mm-teil { border-left: none; margin: 0; padding: 0; }
+}
+
+/* Baustellen speichern jede Änderung selbst: kein Punkt „ungespeichert“ */
+body.mit-baustellen #toolbar #btn-more.ungespeichert::after { display: none; }
+
+/* ===== Statusleiste: Optionen nur beim konischen Profil, sonst im Menü „Mehr“ ===== */
+#status-bar {
+    order: 1;                  /* auch unter den Tabs der Module, die erst später dazukommen */
+    background: #ffffff;
+    border-top-color: var(--linie);
+    font-size: 15px;
+}
+
+#status-bar > .status-divider,
+body:not(.konisch) #status-bar .info-group,
+body:not(.konisch) #btn-options,
+#status-bar .info-group .toggle-option:first-child,
+#status-bar .info-group .status-divider {
+    display: none !important;
+}
+
+.total-length { font-size: 16px; }
+.total-length strong { font-size: 18px; }
+
+.info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border-color: transparent;
+    color: var(--text-2);
+}
+
+#status-bar { padding-top: 3px; padding-bottom: 3px; }
+#status-bar .info-btn,
+#status-bar .status-btn { min-height: 44px; }
+#status-bar .info-btn { min-width: 44px; }
+
+/* ===== Bleche der Baustelle (links) ===== */
+.pl-kopf { font-size: 1.02rem; padding-top: 10px; }
+
+.pl-toggle,
+.pl-aktionen button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.pl-toggle { width: 40px; height: 40px; }
+.pl-aktionen button { height: 40px; min-width: 0; }
+.pl-toggle .ic,
+.pl-aktionen .ic { width: 19px; height: 19px; }
+body.profilliste-zu:not(.profilliste-offen) .pl-toggle { width: 34px; }
+
+.pl-karte { border-width: 1px; border-color: var(--linie-2); }
+.pl-karte.active { box-shadow: 0 0 0 1px var(--haupt); }
+.pl-text strong { font-size: 0.98rem; font-weight: 600; }
+.pl-text small { font-size: 0.84rem; }
+
+.pl-neu {
+    min-height: 48px;
+    border-radius: 6px;
+    font-size: 1.02rem;
+    font-weight: 600;
+}
+
+.pl-neu.pl-skizze-einfuegen,
+.pl-neu.pl-skizze-einfuegen:hover {
+    background: #ffffff;
+    border: 1px solid var(--linie);
+    color: var(--tinte);
+}
+
+.pl-neu.pl-skizze-einfuegen .ic { width: 19px; height: 19px; }
+
+/* ===== Dialoge und Tasten ===== */
+.cutlist-container select:not(:disabled) { background-color: #ffffff; }
+
+.info-panel h2 { font-weight: 600; color: var(--tinte); }
+.info-panel { border-radius: 8px; }
+
+.dxf-btn {
+    min-height: 48px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+
+.info-panel-close { min-width: 44px; min-height: 44px; }
+.preview-toolbar select { min-height: 44px; }
+.btn-delete-row { min-width: 44px; min-height: 44px; }
+
+.btn-primary-touch { border-radius: 6px; font-weight: 600; }
+
+/* ===== Kacheln „Was willst du kanten?“ (js/ui/BauteilKacheln.js) ===== */
+.module-dialog.bk-dialog { width: min(980px, calc(100vw - 24px)); max-width: none; }
+
+.bk-gruppe h3 {
+    margin: 14px 0 8px;
+    color: var(--text-2);
+    font-size: 1.02rem;
+    font-weight: 600;
+}
+
+.bk-raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.bk-kachel {
+    display: grid;
+    grid-template-rows: 88px auto auto;
+    align-content: start;
+    gap: 2px;
+    padding: 0 0 12px;
+    border: 1px solid var(--linie);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--tinte);
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    touch-action: manipulation;
+}
+
+.bk-kachel:hover { border-color: var(--haupt); }
+.bk-kachel:active { background: var(--haupt-zart); }
+
+.bk-bild {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    margin-bottom: 8px;
+    background: var(--flaeche-2);
+    border-bottom: 1px solid var(--linie-2);
+}
+
+.bk-bild svg {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    fill: none;
+    stroke: var(--tinte);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.bk-bild .kk { stroke: var(--kupfer); }
+.bk-bild .kp { fill: #ffffff; stroke: var(--kupfer); stroke-width: 2; }
+.bk-zeichen { font-size: 2.2rem; line-height: 1; }
+.bk-name { padding: 0 12px; font-size: 1.08rem; font-weight: 600; }
+.bk-text { padding: 0 12px; color: var(--matt); font-size: 0.92rem; line-height: 1.3; }
+
+.bk-leer {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px dashed var(--linie);
+    border-radius: 8px;
+    color: var(--matt);
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+/* ===== Baustellen (Startseite) ===== */
+.bs-kopf h1 { font-weight: 600; }
+.bs-btn { border-radius: 6px; font-weight: 600; background: transparent; border: 1px solid var(--kopf-3); }
+.bs-btn-neu { background: var(--haupt); border-color: var(--haupt); }
+.bs-karte { border-width: 1px; border-radius: 8px; border-color: var(--linie); }
+.bs-karte.bs-offen { box-shadow: 0 0 0 1px var(--haupt); }
+.bs-text strong { font-weight: 600; }
+.bs-hinweis { font-size: 0.92rem; }
+
+/* ===== Handy ===== */
+@media (max-width: 640px) {
+    .main-tabs { padding-left: 2px; padding-right: 2px; }
+
+    .main-tab-btn {
+        flex: 1 1 auto;
+        min-height: 46px;
+        padding: 6px 4px;
+        font-size: 0.95rem;
+    }
+
+    body.mit-baustellen .bs-knopf {
+        min-width: 44px;
+        margin-right: 0;
+        padding: 4px;
+    }
+
+    /* Symbol mit kleinem Wort darunter */
+    #toolbar,
+    body.kurze-toolbar #toolbar { gap: 4px; padding: 5px 6px; }
+
+    #toolbar button,
+    body.kurze-toolbar #toolbar button {
+        flex: 1 0 46px;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 46px;
+        min-height: 52px;
+        padding: 4px 2px;
+        font-size: 12px;
+    }
+
+    #toolbar #btn-undo,
+    #toolbar #btn-redo { flex: 0 0 44px; min-width: 44px; }
+    #toolbar #btn-more { max-width: 96px; margin-left: auto; font-size: 12px; line-height: normal; }
+    #btn-mode-select.active ~ button,
+    #btn-mode-select.active { letter-spacing: -0.01em; }
+    body.konisch #toolbar button { font-size: 11px; letter-spacing: -0.02em; }
+    .total-length { font-size: 14px; }
+    .total-length strong { font-size: 15px; }
+    #status-bar .info-btn { min-width: 40px; }
+    .mobile-menu { max-width: calc(100vw - 16px); min-width: 268px; }
+
+    .module-dialog.bk-dialog { padding: 18px 14px; }
+    .bk-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .bk-kachel { grid-template-rows: 72px auto auto; }
+    .bk-name { padding: 0 10px; font-size: 1rem; }
+    .bk-text { padding: 0 10px; font-size: 0.85rem; }
+}

@@ -25,8 +25,8 @@ export default {
 
         // --- Tab -------------------------------------------------------------
         const tab = api.ui.addTab({
-            label: '📝 Beispiel',
-            shortLabel: '📝',
+            label: 'Beispiel',
+            shortLabel: 'Beispiel',
             title: 'Entwickler-Beispiel',
             onShow: () => render()
         });

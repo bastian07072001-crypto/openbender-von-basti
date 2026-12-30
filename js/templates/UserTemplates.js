@@ -204,7 +204,7 @@ export function templatePreviewSvg(shape, rows) {
     const vb = `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`;
     const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ');
     return `<svg viewBox="${vb}" class="tplsave-svg" xmlns="http://www.w3.org/2000/svg">
-        <path d="${path}" fill="none" stroke="#2c3e50" stroke-width="${stroke}" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="${path}" fill="none" stroke="#1b2224" stroke-width="${stroke}" stroke-linejoin="round" stroke-linecap="round"/>
         <circle cx="${pts[0].x}" cy="${pts[0].y}" r="${stroke * 1.8}" fill="#e67e22"/>
         ${labels.join('')}</svg>`;
 }
@@ -242,7 +242,7 @@ export function fileNameFor(name) {
 async function templateDir(interactive, create) {
     if (!FolderStorage.isSupported()) return { error: 'Eigene Vorlagen brauchen einen Speicherordner (Chrome oder Edge, auch als installierte App).' };
     const root = await FolderStorage.getRoot();
-    if (!root) return { error: 'Bitte zuerst in den Einstellungen (⚙️ in der Statusleiste) unter „Allgemein“ einen Speicherordner wählen.' };
+    if (!root) return { error: 'Bitte zuerst in den Einstellungen (Mehr → Einstellungen) unter „Allgemein“ einen Speicherordner wählen.' };
     if (!(await FolderStorage.ensurePermission(root, interactive))) return { error: 'Kein Zugriff auf den Speicherordner.' };
     try {
         return { dir: await root.getDirectoryHandle(TEMPLATE_DIR, { create }) };
@@ -309,7 +309,37 @@ const Erp = {
     darfAendern: false
 };
 
-const ablage = () => (ErpStorage.isActive() ? Erp : Ordner);
+// Ablage auf dem Gerät (iPad/Safari kennt keinen Speicherordner). „Alle sichern“
+// in der Baustellen-Übersicht nimmt diese Vorlagen mit (sicherung / einlesen).
+const GERAET_KEY = 'openbender.vorlagen';
+const Geraet = {
+    async list() {
+        let liste;
+        try { liste = JSON.parse(localStorage.getItem(GERAET_KEY) || '[]'); } catch (e) { liste = []; }
+        return (Array.isArray(liste) ? liste : [])
+            .filter(validTemplate)
+            .map(t => ({ file: fileNameFor(t.name), template: t }))
+            .sort((a, b) => a.template.name.localeCompare(b.template.name, 'de'));
+    },
+    async exists(name) {
+        return (await Geraet.list()).some(v => v.file === fileNameFor(name));
+    },
+    async save(data) {
+        const rest = (await Geraet.list()).filter(v => v.file !== fileNameFor(data.name)).map(v => v.template);
+        try {
+            localStorage.setItem(GERAET_KEY, JSON.stringify([...rest, data]));
+        } catch (e) {
+            throw new Error('Der Browser lässt auf diesem Gerät nichts speichern (privates Fenster oder Speicher voll).');
+        }
+    },
+    async remove(file) {
+        const rest = (await Geraet.list()).filter(v => v.file !== file).map(v => v.template);
+        localStorage.setItem(GERAET_KEY, JSON.stringify(rest));
+    }
+};
+
+const aufGeraet = () => !ErpStorage.isActive() && !FolderStorage.isSupported();
+const ablage = () => (ErpStorage.isActive() ? Erp : (aufGeraet() ? Geraet : Ordner));
 
 export const UserTemplates = {
     /** Alle eigenen Vorlagen: [{ file, template, readOnly? }] (ohne Ablage: []) */
@@ -345,13 +375,38 @@ export const UserTemplates = {
     ort() {
         return ErpStorage.isActive()
             ? 'Die Vorlage wird in ERPNext gespeichert und steht allen im Betrieb zur Verfügung, auf PC und Tablet.'
+            : aufGeraet() ? 'Die Vorlage wird auf diesem Gerät gespeichert.'
             : 'Die Vorlage wird im Speicherordner im Unterordner „Vorlagen“ abgelegt.';
     },
 
     ortListe() {
         return ErpStorage.isActive()
             ? 'Eigene Vorlagen liegen in ERPNext (OpenBender Vorlage) und stehen allen im Betrieb zur Verfügung.'
+            : aufGeraet() ? 'Vorlagen liegen auf diesem Gerät. „Alle sichern“ in der Baustellen-Übersicht nimmt sie mit.'
             : 'Vorlagen liegen im Speicherordner im Unterordner „Vorlagen“ und stehen so allen Arbeitsplätzen mit demselben Ordner zur Verfügung.';
+    },
+
+    /** Liegen die Vorlagen in einem Ordner, den der Browser erst freigeben muss? */
+    imOrdner() {
+        return !ErpStorage.isActive() && !aufGeraet();
+    },
+
+    /** Vorlagen von diesem Gerät für die Sicherungsdatei (Ordner und ERPNext brauchen das nicht) */
+    async sicherung() {
+        return aufGeraet() ? (await Geraet.list()).map(v => v.template) : [];
+    },
+
+    /** Vorlagen aus einer Sicherungsdatei übernehmen, vorhandene Namen bleiben. Ergebnis: Anzahl neu */
+    async einlesen(liste) {
+        let neu = 0;
+        for (const t of (Array.isArray(liste) ? liste : []).filter(validTemplate)) {
+            try {
+                if (await ablage().exists(t.name)) continue;
+                await ablage().save(t);
+                neu++;
+            } catch (e) { console.warn('Vorlage aus der Sicherung:', e); }
+        }
+        return neu;
     },
 
     /** ERPNext: Übernahme der Vorlagen aus dem Speicherordner möglich? */

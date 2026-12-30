@@ -135,7 +135,7 @@ export class StiftNotizen {
                 placeholder="Mit dem Stift schreiben, z.B. 3x2  1x2,50"></textarea>
             <div class="sn-kontrolle" aria-live="polite"></div>
             <div class="sn-tasten">
-                <button type="button" class="sn-loeschen">🗑 Notiz löschen</button>
+                <button type="button" class="sn-loeschen">Notiz löschen</button>
                 <button type="button" class="sn-ok">In Stückliste übernehmen</button>
             </div>`;
         (this.container || document.body).appendChild(el);

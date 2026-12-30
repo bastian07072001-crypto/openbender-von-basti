@@ -25,7 +25,7 @@ const LABEL_FONT_SIZE = 6.5;
 
 // Konisches Profil: Linienfarben für vorderes und hinteres Profilende. Das
 // gerade nicht bearbeitete Ende wird blass im Hintergrund gezeichnet.
-const FRONT_PROFILE_COLOR = '#2c3e50';
+const FRONT_PROFILE_COLOR = '#1b2224';
 const BACK_PROFILE_COLOR = '#c0392b';
 const GHOST_PROFILE_ALPHA = 0.3;
 
@@ -334,8 +334,8 @@ export class CanvasRenderer {
         });
         this.dimensionCache = { key: cacheKey, layout };
 
-        const LENGTH_COLOR = '#27ae60';
-        const ANGLE_COLOR = '#8e44ad';
+        const LENGTH_COLOR = '#0f6b61';
+        const ANGLE_COLOR = '#9a4a1f';
         const WARN_COLOR = '#c0392b'; // Biegewinkel über dem Maximum der Abkantbank
         const thin = 1 / s;
 
@@ -405,7 +405,7 @@ export class CanvasRenderer {
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
 
-        const color = AngleMode.overMax(angleDeg) ? '#c0392b' : (isPreview ? '#e67e22' : '#8e44ad');
+        const color = AngleMode.overMax(angleDeg) ? '#c0392b' : (isPreview ? '#e67e22' : '#9a4a1f');
 
         ctx.save();
         ctx.beginPath();

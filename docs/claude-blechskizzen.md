@@ -1,12 +1,12 @@
 # Claude-Projekt „Blechskizzen“
 
 Mit diesem Projekt in der Claude-App wird aus einem Foto einer Handskizze ein
-Block, den OpenBender mit **📋 Skizze einfügen** als Profile übernimmt.
+Block, den OpenBender mit **Skizze einfügen** als Profile übernimmt.
 Kostet nichts extra, läuft über das normale Claude-Abo.
 
 ## Einrichten (einmal)
 
-1. In OpenBender links in der Profilliste auf **📋 Skizze einfügen** tippen und
+1. In OpenBender links in der Profilliste auf **Skizze einfügen** tippen und
    dort **Anweisung kopieren** wählen.
 2. Claude-App öffnen → **Projekte** → **Neues Projekt**, Name „Blechskizzen“.
 3. Bei **Anweisungen** (Projektanweisungen) einfügen und speichern.
@@ -18,7 +18,7 @@ Der Text der Anweisung steht in `js/skizze/SkizzenAnweisung.js`.
 1. Im Projekt „Blechskizzen“ einen neuen Chat öffnen.
 2. Foto der Skizze aufnehmen oder einfügen und senden, Text ist nicht nötig.
 3. Unter der Antwort am Block auf **Kopieren** tippen.
-4. In OpenBender das Projekt öffnen, **📋 Skizze einfügen** tippen. Der Block
+4. In OpenBender das Projekt öffnen, **Skizze einfügen** tippen. Der Block
    wird aus der Zwischenablage gelesen (oder ins Feld einfügen). Vorschau
    prüfen, **Anlegen** tippen.
 5. Jedes Blech wird ein eigenes Profil hinter dem aktiven, mit Material und

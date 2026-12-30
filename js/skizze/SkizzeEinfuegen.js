@@ -31,7 +31,7 @@ export function vorschauSvg(blech, breite = 150, hoehe = 100) {
     const Y = (q) => (oy + (q.y - y0) * s).toFixed(1);
     const linien = blech.steps.map((_, i) => {
         const offen = blech.offen.includes(i);
-        return `<line x1="${X(p[i])}" y1="${Y(p[i])}" x2="${X(p[i + 1])}" y2="${Y(p[i + 1])}" stroke="${offen ? '#e67e22' : '#2c3e50'}" stroke-width="${offen ? 3 : 2}" stroke-linecap="round"/>`;
+        return `<line x1="${X(p[i])}" y1="${Y(p[i])}" x2="${X(p[i + 1])}" y2="${Y(p[i + 1])}" stroke="${offen ? '#e67e22' : '#1b2224'}" stroke-width="${offen ? 3 : 2}" stroke-linecap="round"/>`;
     }).join('');
     return `<svg viewBox="0 0 ${breite} ${hoehe}" width="${breite}" height="${hoehe}" aria-hidden="true">${linien}</svg>`;
 }
@@ -62,7 +62,7 @@ export class SkizzeEinfuegen {
             <p class="info-panel-desc">Foto der Skizze in der Claude-App im Projekt „Blechskizzen“ senden, den Block der Antwort kopieren und hier einfügen.</p>
             <textarea class="se-text" rows="4" placeholder="Block aus der Claude-App hier einfügen (lange tippen → Einfügen)" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
             <div class="se-zeile">
-                <button type="button" class="dxf-btn se-lesen">📋 Aus Zwischenablage</button>
+                <button type="button" class="dxf-btn se-lesen">Aus Zwischenablage</button>
                 <button type="button" class="dxf-btn se-anweisung" title="Einmal in der Claude-App als Projektanweisung einfügen">Anweisung für Claude kopieren</button>
             </div>
             <div class="se-meldung" role="status"></div>
@@ -106,7 +106,7 @@ export class SkizzeEinfuegen {
         };
 
         const wahl = await this.o.ui.modal({
-            title: '📋 Skizze einfügen',
+            title: 'Skizze einfügen',
             html,
             wide: true,
             buttons: [{ label: 'Abbrechen', value: false }, { label: 'Anlegen', value: true, primary: true }],

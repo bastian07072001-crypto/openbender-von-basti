@@ -1085,59 +1085,59 @@ export function pdfDateiname(kopf = {}, jetzt = new Date()) {
 // --- Stil -----------------------------------------------------------------
 
 const STIL = `
-.gw { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; color: #2c3e50; }
+.gw { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; color: var(--tinte); }
 .gw * { box-sizing: border-box; }
-.gw-karte { background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
-.gw-karte h3 { margin: 0 0 10px; font-size: 1rem; text-transform: uppercase; letter-spacing: .03em; color: #34495e; }
+.gw-karte { background: #fff; border: 1px solid var(--linie-2); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.gw-karte h3 { margin: 0 0 10px; font-size: 1rem; text-transform: uppercase; letter-spacing: .03em; color: var(--tinte); }
 .gw-segment { display: flex; gap: 6px; flex-wrap: wrap; }
-.gw-segment button { flex: 1 1 0; min-height: 48px; min-width: 90px; padding: 8px 10px; font-size: 1rem; font-weight: bold; border: 2px solid #ced4da; background: #f8f9fa; color: #495057; border-radius: 8px; cursor: pointer; }
-.gw-segment button.aktiv { border-color: #16a085; background: #d5f5ee; color: #0e6655; }
+.gw-segment button { flex: 1 1 0; min-height: 48px; min-width: 90px; padding: 8px 10px; font-size: 1rem; font-weight: bold; border: 2px solid var(--linie); background: var(--flaeche-2); color: var(--text-2); border-radius: 8px; cursor: pointer; }
+.gw-segment button.aktiv { border-color: var(--haupt); background: var(--haupt-hell); color: var(--haupt-tief); }
 .gw-karte .gw-segment + .gw-segment { margin-top: 12px; }
 .gw-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 12px; margin-top: 10px; }
-.gw-feld label { display: block; font-weight: bold; font-size: .92rem; color: #495057; margin-bottom: 4px; }
-.gw-feld .gw-in { display: flex; align-items: center; border: 1px solid #ced4da; border-radius: 8px; background: #fff; }
-.gw-feld .gw-in:focus-within { border-color: #16a085; box-shadow: 0 0 0 2px #a3e4d7; }
+.gw-feld label { display: block; font-weight: bold; font-size: .92rem; color: var(--text-2); margin-bottom: 4px; }
+.gw-feld .gw-in { display: flex; align-items: center; border: 1px solid var(--linie); border-radius: 8px; background: #fff; }
+.gw-feld .gw-in:focus-within { border-color: var(--haupt); box-shadow: 0 0 0 2px var(--haupt-hell); }
 .gw-feld input:focus, .gw-feld select:focus { outline: none; }
 .gw-feld input, .gw-feld select { width: 100%; min-height: 48px; padding: 8px 10px; font-size: 1.15rem; border: none; border-radius: 8px; background: transparent; text-align: right; }
 .gw-feld select { text-align: left; font-size: 1rem; }
-.gw-feld .gw-einh { padding: 0 10px 0 2px; color: #7f8c8d; }
-.gw-feld small { display: block; color: #7f8c8d; font-size: .8rem; margin-top: 3px; }
+.gw-feld .gw-einh { padding: 0 10px 0 2px; color: var(--matt); }
+.gw-feld small { display: block; color: var(--matt); font-size: .8rem; margin-top: 3px; }
 .gw-feld.gw-falsch .gw-in { border-color: #c0392b; box-shadow: 0 0 0 2px #f5b7b1; }
-.gw-hinweis { color: #7f8c8d; font-size: .88rem; margin: 6px 0 0; }
-.gw details summary { cursor: pointer; font-weight: bold; min-height: 40px; display: flex; align-items: center; color: #34495e; }
+.gw-hinweis { color: var(--matt); font-size: .88rem; margin: 6px 0 0; }
+.gw details summary { cursor: pointer; font-weight: bold; min-height: 40px; display: flex; align-items: center; color: var(--tinte); }
 .gw-meldung { border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; font-size: 1rem; }
 .gw-meldung.fehler { background: #fdedec; color: #922b21; border: 1px solid #f5b7b1; }
 .gw-meldung.warnung { background: #fef5e7; color: #935116; border: 1px solid #f8c471; }
-.gw-meldung.leer { background: #eaf2f8; color: #1f618d; border: 1px solid #aed6f1; }
+.gw-meldung.leer { background: var(--haupt-hell); color: var(--haupt-tief); border: 1px solid var(--linie); }
 .gw-meldung ul { margin: 0; padding-left: 20px; }
 .gw-zahlen { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-bottom: 14px; }
-.gw-zahl { background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; padding: 10px 12px; }
-.gw-zahl b { display: block; font-size: 1.35rem; color: #16a085; }
-.gw-zahl span { font-size: .8rem; color: #7f8c8d; }
+.gw-zahl { background: #fff; border: 1px solid var(--linie-2); border-radius: 10px; padding: 10px 12px; }
+.gw-zahl b { display: block; font-size: 1.35rem; color: var(--haupt); }
+.gw-zahl span { font-size: .8rem; color: var(--matt); }
 .gw-leiste { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .gw-leiste .gw-segment { flex-wrap: nowrap; }
 .gw-leiste .gw-segment button { min-width: 0; padding: 8px 4px; }
-.gw-svg { width: 100%; height: auto; max-height: 70vh; display: block; background: #fff; border-radius: 10px; border: 1px solid #e3e7eb; font-family: inherit; }
-.gw-tabelle-rahmen { overflow-x: auto; background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; }
+.gw-svg { width: 100%; height: auto; max-height: 70vh; display: block; background: #fff; border-radius: 10px; border: 1px solid var(--linie-2); font-family: inherit; }
+.gw-tabelle-rahmen { overflow-x: auto; background: #fff; border: 1px solid var(--linie-2); border-radius: 10px; }
 .gw-tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.gw-tabelle th, .gw-tabelle td { padding: 12px 10px; text-align: right; border-bottom: 1px solid #eef0f2; white-space: nowrap; }
-.gw-tabelle th { background: #f1f3f5; font-size: .8rem; color: #495057; line-height: 1.25; }
+.gw-tabelle th, .gw-tabelle td { padding: 12px 10px; text-align: right; border-bottom: 1px solid var(--linie-3); white-space: nowrap; }
+.gw-tabelle th { background: var(--flaeche-2); font-size: .8rem; color: var(--text-2); line-height: 1.25; }
 .gw-tabelle td:first-child, .gw-tabelle th:first-child { text-align: left; font-weight: bold; }
 .gw-tabelle tbody tr { cursor: pointer; }
-.gw-tabelle tbody tr:hover { background: #f4fbf9; }
-.gw-tabelle tfoot td { font-weight: bold; background: #f8f9fa; }
+.gw-tabelle tbody tr:hover { background: var(--haupt-zart); }
+.gw-tabelle tfoot td { font-weight: bold; background: var(--flaeche-2); }
 .gw-schar-kopf { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.gw-schar-kopf button { min-width: 56px; min-height: 48px; font-size: 1.4rem; border: 2px solid #ced4da; background: #f8f9fa; border-radius: 8px; cursor: pointer; }
+.gw-schar-kopf button { min-width: 56px; min-height: 48px; font-size: 1.4rem; border: 2px solid var(--linie); background: var(--flaeche-2); border-radius: 8px; cursor: pointer; }
 .gw-schar-kopf button:disabled { opacity: .35; cursor: default; }
 .gw-schar-kopf strong { flex: 1; text-align: center; font-size: 1.3rem; }
 .gw-schar-masse { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
-.gw-schar-masse div { background: #fff; border: 1px solid #e3e7eb; border-radius: 8px; padding: 8px 12px; }
+.gw-schar-masse div { background: #fff; border: 1px solid var(--linie-2); border-radius: 8px; padding: 8px 12px; }
 .gw-schar-masse b { display: block; font-size: 1.5rem; }
-.gw-schar-masse span { font-size: .8rem; color: #7f8c8d; }
-.gw-weg { background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; padding: 12px 16px; }
+.gw-schar-masse span { font-size: .8rem; color: var(--matt); }
+.gw-weg { background: #fff; border: 1px solid var(--linie-2); border-radius: 10px; padding: 12px 16px; }
 .gw-weg ol { padding-left: 20px; margin: 6px 0 14px; }
 .gw-weg li { margin: 4px 0; }
-.gw-probe-ok { color: #1e8449; }
+.gw-probe-ok { color: var(--haupt-tief); }
 .gw-probe-falsch { color: #c0392b; font-weight: bold; }
 @media (max-width: 900px) { .gw { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) {
@@ -1169,8 +1169,8 @@ export default {
 
         const tab = api.ui.addTab({
             id: 'wange',
-            label: '⌂ Gaubenwange',
-            shortLabel: '⌂',
+            label: 'Gaubenwange',
+            shortLabel: 'Gaube',
             title: 'Gaubenwange rechnen und einteilen',
             docType: 'gaubenwange',
             onShow: () => zeigen()
@@ -1182,6 +1182,8 @@ export default {
             shortName: 'Gaube',
             description: 'Seitenwand einer Schlepp-, Satteldach- oder Flachdachgaube: Aufmass, Einteilung in Scharen, Zuschnittmasse.',
             icon: '⌂',
+            tileText: 'Aufmass, Scharen, Zuschnitt',
+            image: '<svg viewBox="0 0 96 64" aria-hidden="true"><path d="M14 54V10l68 22z"/><path class="kk" d="M31 48.5V15.5M48 43V21M65 37.5V26.5"/></svg>',
             mainTab: tab.key,
             coreTabs: ['cutlist'],
             hideCutlist: true,

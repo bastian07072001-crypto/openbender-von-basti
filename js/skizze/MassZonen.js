@@ -87,7 +87,7 @@ export class MassZonen {
     /** an/aus; leise: ohne Hinweis (nach Übernehmen einer Skizze kommt ein eigener) */
     setzen(an, { leise = false } = {}) {
         if (an && !this.darf()) {
-            Toast.show('Das Profil ist gesperrt. Zum Ändern der Masse zuerst 🔒 Gesperrt antippen.', 'info', 3500);
+            Toast.show('Das Profil ist gesperrt. Zum Ändern der Masse oben „Gesperrt“ antippen.', 'info', 3500);
             return;
         }
         this.aktiv = !!an;

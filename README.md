@@ -25,7 +25,8 @@ Spengler müssen regelmässig Blechprofile aufnehmen, sei es für die erstellung
 - **Eigene Profilvorlagen** — ein gezeichnetes Profil als Vorlage speichern, veränderbare Längen und Winkel benennen; beim Verwenden nur noch diese Masse eingeben (Vorschau mit Bezeichnungen). Ablage im Speicherordner (Unterordner „Vorlagen“)
 - **Zuschnitt** — Rollen- oder Tafelware, optimiert auf wenig Verschnitt; Rolle zuerst ablängen, dann aufspalten
 - **Module (Erweiterungen)** — Profilvorlagen, eigene Tabs, PDF-Seiten u.v.m. als einzelne JavaScript-Datei; auch kostenpflichtige Module mit Lizenzschlüssel. Anleitung für Entwickler: [docs/module.md](docs/module.md)
-- **Skizze mit dem Stift** (✏️ Skizze) — Profil grob von Hand zeichnen, die App macht gerade Schenkel daraus und rastet die Biegewinkel ein (5°-Raster, Vorrang 45°/90°/135°, Umschlag). Danach mit ✍️ Masse die Längen und Winkel einfach über die Masse schreiben (Apple Pencil/Scribble). PDF und DXF erst, wenn alle Längen eingetragen sind
+- **+ Neues Blech** — grosse Kacheln „Was willst du kanten?“: selbst zeichnen, eigene Vorlagen, Bauteile mit Rechner (Module). Eigene Vorlagen liegen im Speicherordner (Chrome/Edge am PC), sonst auf dem Gerät (iPad, Handy) und sind in „Alle sichern“ dabei.
+- **Skizze mit dem Stift** (Taste „Stift“ oder Kachel „Mit dem Stift“) — Profil grob von Hand zeichnen, die App macht gerade Schenkel daraus und rastet die Biegewinkel ein (5°-Raster, Vorrang 45°/90°/135°, Umschlag). Danach mit „Masse“ die Längen und Winkel einfach über die Masse schreiben (Apple Pencil/Scribble). PDF und DXF erst, wenn alle Längen eingetragen sind
 - **Tablet-/Touch-tauglich** — grosse Trefferflächen, funktioniert gut mit einem Stift
 - **Kein Build-Schritt** — reines JavaScript (ES-Module), läuft direkt im Browser
 
@@ -52,7 +53,7 @@ Danach `http://localhost:8000` im Browser öffnen.
 
 ```
 index.html
-css/               Styles
+css/               Styles (styles.css: Farben und Ansichten, oberflaeche.css: Schrift, Leisten, Kacheln)
 js/
   models/          Profil-Datenmodell
   controllers/      Zeichnen, Auswahl, Label-Bearbeitung, Historie, Stückliste, Projekt, 3D-Vorschau

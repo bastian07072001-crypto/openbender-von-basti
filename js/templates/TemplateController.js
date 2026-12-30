@@ -1,5 +1,5 @@
 /**
- * Vorlagen-Menü der Toolbar (📐 Vorlagen) und Dialog "Als Vorlage speichern".
+ * Vorlagen-Menü der Toolbar („Mehr“ → Vorlagen) und Dialog "Als Vorlage speichern".
  * Die Auswahl "Profil aus Vorlage" (eigene Vorlagen und Vorlagen aus
  * Modulen) liegt in ModuleUI.openTemplates.
  */
@@ -38,7 +38,7 @@ export class TemplateController {
             else if (item.dataset.do === 'import') this.importFromFolder();
         });
         document.addEventListener('pointerdown', (e) => {
-            if (!this.menu.classList.contains('hidden') && !this.menu.contains(e.target) && e.target !== this.button) this.closeMenu();
+            if (!this.menu.classList.contains('hidden') && !this.menu.contains(e.target) && e.target !== this.button && e.target.id !== 'menue-schleier') this.closeMenu();
         });
     }
 
@@ -193,7 +193,7 @@ export class TemplateController {
                 return true;
             }
         });
-        if (result) this.ui.toast(`Vorlage „${this.savedName}“ gespeichert (📐 Vorlagen → Profil aus Vorlage).`);
+        if (result) this.ui.toast(`Vorlage „${this.savedName}“ gespeichert. Sie steht jetzt bei „+ Neues Blech“ als Kachel.`);
     }
 }
 
