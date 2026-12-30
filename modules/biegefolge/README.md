@@ -20,7 +20,7 @@ Biegereihenfolge für die Handabkantbank (Schwenkbiegemaschine ohne Hinteranschl
 ## Festlegungen (Bastian, 30.11.2026)
 
 - Winkel an der Bank = 180° − Innenwinkel (so weit schwenkt die Biegewange). Rückfederung wird nicht eingerechnet.
-- Grösster Biegewinkel der Bank: dieselbe Einstellung wie die Winkelanzeige von OpenBender (⚙️ Einstellungen → Allgemein → Winkel), Standard 136°.
+- Grösster Biegewinkel der Bank: dieselbe Einstellung wie die Winkelanzeige von OpenBender (Mehr → Einstellungen → Allgemein → Winkel), Standard 136°.
 - Hinten auf dem Tisch kann kein Schenkel nach unten zeigen (Kollision). Ausnahme: Kantung bis 20 mm, mindestens 300 mm hinter der Biegekante (Annahme). Biegewange vorne 15 mm breit: Schenkel nach unten innerhalb der 15 mm sind eine Kollision, weiter vorne hängen sie vor der Wange herunter.
 - Umschläge (Öffnung ≤ 18°, wie OpenBender sie erkennt): auf den grössten Biegewinkel vorbiegen, dann zudrücken. Spitzere Winkel ohne Umschlag: so weit wie möglich biegen, dann nachdrücken (Hinweis).
 - Biegelinien werden angerissen und an die Vorderkante der Oberwange gelegt, kein Hinteranschlag. Anrissmasse = Summe der auf ganze mm gerundeten Schenkel, genau wie die Abwicklung.

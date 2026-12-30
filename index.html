@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <!-- iPad/iPhone: Statusleiste in der Farbe der Reiter-Leiste, kein heller Rand oben -->
-    <meta name="theme-color" content="#2c3e50">
+    <meta name="theme-color" content="#1f292b">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,7 +13,8 @@
     <meta name="author" content="Nicolas Bühler">
     <meta name="description" content="Ein browserbasierter Editor für Blechprofile — Profile zeichnen, Längen und Winkel exakt bearbeiten, Projekt-Daten und Zuschnitt-Liste erfassen,in 3D anschauen und als massgenaues DXF oder PDF Rüstauftrag ausgeben.">
 
-    <link rel="stylesheet" href="css/styles.css?v=0.26.3">
+    <link rel="stylesheet" href="css/styles.css?v=0.26.4">
+    <link rel="stylesheet" href="css/oberflaeche.css?v=0.26.4">
 
     <!-- jsPDF für die PDF-Erstellung -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -40,15 +41,38 @@
 
 
 <body data-tab="profile" class="baustellen-offen">
+    <!-- Symbole der Oberfläche, verwendet mit <svg class="ic"><use href="#ic-…"/></svg> -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="ic-linie" viewBox="0 0 24 24"><path d="M4 19V8h9l7-4"/><circle cx="4" cy="19" r="1.6"/><circle cx="13" cy="8" r="1.6"/><circle cx="20" cy="4" r="1.6"/></symbol>
+        <symbol id="ic-stift" viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8 4 20z"/><path d="M14.5 6.1l3.4 3.4"/></symbol>
+        <symbol id="ic-auswahl" viewBox="0 0 24 24"><path d="M6 3.5l12.5 8.2-5.6 1.2-2.9 5.3L6 3.5z"/></symbol>
+        <symbol id="ic-weg" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 10.8v5M13.8 10.8v5"/></symbol>
+        <symbol id="ic-zurueck" viewBox="0 0 24 24"><path d="M8.5 5L4 9.5 8.5 14"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></symbol>
+        <symbol id="ic-vor" viewBox="0 0 24 24"><path d="M15.5 5L20 9.5 15.5 14"/><path d="M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3"/></symbol>
+        <symbol id="ic-schloss" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+        <symbol id="ic-offen" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7a4 4 0 0 1 7.8-1.2"/></symbol>
+        <symbol id="ic-masse" viewBox="0 0 24 24"><path d="M3 7v10M21 7v10M3.5 12h17"/><path d="M7 9l-3.5 3L7 15M17 9l3.5 3L17 15"/></symbol>
+        <symbol id="ic-mehr" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="ic-einpassen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+        <symbol id="ic-regler" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/></symbol>
+        <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.2"/></symbol>
+        <symbol id="ic-warnung" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4.5M12 17.3v.2"/></symbol>
+        <symbol id="ic-hoch" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></symbol>
+        <symbol id="ic-runter" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+        <symbol id="ic-links" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+        <symbol id="ic-rechts" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+        <symbol id="ic-kopie" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/></symbol>
+    </svg>
+
     <!-- Baustellen-Übersicht (BaustellenController): Startseite, deckt die Oberfläche ab,
          bis eine Baustelle angelegt oder gewählt ist. Im ERP-Betrieb ausgeblendet. -->
     <div id="baustellen" class="baustellen" role="dialog" aria-label="Baustellen">
         <header class="bs-kopf">
-            <h1>🏗️ Baustellen <span class="bs-anzahl"></span></h1>
+            <h1>Baustellen <span class="bs-anzahl"></span></h1>
             <div class="bs-aktionen">
                 <button type="button" class="bs-btn bs-btn-neu" data-bs="neu">+ Neue Baustelle</button>
-                <button type="button" class="bs-btn" data-bs="datei" title="Projektdatei (.json) als neue Baustelle öffnen oder eine Baustellen-Sicherung einlesen">📂 Datei öffnen</button>
-                <button type="button" class="bs-btn" data-bs="sichern" title="Alle Baustellen in eine Datei sichern">💾 Alle sichern</button>
+                <button type="button" class="bs-btn" data-bs="datei" title="Projektdatei (.json) als neue Baustelle öffnen oder eine Baustellen-Sicherung einlesen">Datei öffnen</button>
+                <button type="button" class="bs-btn" data-bs="sichern" title="Alle Baustellen in eine Datei sichern">Alle sichern</button>
             </div>
             <input type="file" class="bs-datei" accept=".json,application/json" hidden>
         </header>
@@ -57,70 +81,83 @@
             <div class="bs-liste"><div class="bs-leer"><p>Baustellen werden geladen …</p></div></div>
             <p class="bs-hinweis">Die Baustellen sind auf diesem Gerät gespeichert, jede Änderung automatisch.
                 Tipp fürs iPad: OpenBender über „Teilen → Zum Home-Bildschirm“ starten, dann löscht Safari die Daten nicht.
-                Ab und zu „💾 Alle sichern“ und die Datei in „Dateien“ oder OneDrive ablegen.</p>
+                Ab und zu „Alle sichern“ und die Datei in „Dateien“ oder OneDrive ablegen.</p>
         </div>
     </div>
 
     <!-- Haupt-Navigation oben -->
     <nav class="main-tabs">
         <!-- Zurück zur Baustellen-Übersicht, darunter der Name der offenen Baustelle -->
-        <button id="btn-baustellen" class="bs-knopf" title="Zurück zur Übersicht aller Baustellen"><span class="bs-knopf-titel">🏠<span class="bs-knopf-wort"> Baustellen</span></span><span class="bs-knopf-name"></span></button>
+        <button id="btn-baustellen" class="bs-knopf" title="Zurück zur Übersicht aller Baustellen"><span class="bs-knopf-titel"><svg class="ic" aria-hidden="true"><use href="#ic-links"/></svg><span class="bs-knopf-wort">Baustellen</span></span><span class="bs-knopf-name"></span></button>
         <!-- lbl-long / lbl-short: volle Beschriftung, auf dem Handy die kurze -->
-        <button id="tab-btn-profile" title="Strg+1" class="main-tab-btn active"><span class="lbl-long">📐 Profil zeichnen</span><span class="lbl-short">📐 Profil</span></button>
-        <button id="tab-btn-cutlist" title="Strg+2" class="main-tab-btn"><span class="lbl-long">📋 Stückliste & Projekt</span><span class="lbl-short">📋 Liste</span></button>
-        <button id="tab-btn-zuschnitt" title="Strg+3" class="main-tab-btn"><span class="lbl-long">✂️ Zuschnitt</span><span class="lbl-short">✂️ Zuschnitt</span></button>
-        <button id="tab-btn-vorschau" title="Strg+4" class="main-tab-btn"><span class="lbl-long">🎲 3D Vorschau</span><span class="lbl-short">🎲 3D</span></button>
+        <button id="tab-btn-profile" title="Strg+1" class="main-tab-btn active"><span class="lbl-long">Profil zeichnen</span><span class="lbl-short">Profil</span></button>
+        <button id="tab-btn-cutlist" title="Strg+2" class="main-tab-btn"><span class="lbl-long">Stückliste & Projekt</span><span class="lbl-short">Liste</span></button>
+        <button id="tab-btn-zuschnitt" title="Strg+3" class="main-tab-btn"><span class="lbl-long">Zuschnitt</span><span class="lbl-short">Zuschnitt</span></button>
+        <button id="tab-btn-vorschau" title="Strg+4" class="main-tab-btn"><span class="lbl-long">3D Vorschau</span><span class="lbl-short">3D</span></button>
     </nav>
 
     <!-- Toolbar -->
+        <!-- Sichtbar sind nur die Hauptwerkzeuge; der Rest steht im Menü „Mehr“ (#mobile-menu).
+             Löschen erscheint beim Auswählen, Wiederholen nach dem Rückgängigmachen, Masse bei
+             offenen Längen, Gesperrt bei gesperrtem Profil (css/oberflaeche.css). -->
         <div id="toolbar">
-            <button id="btn-mode-line" title="Modus wechseln: Strg+A" class="active">Linie</button>
-            <button id="btn-mode-select" title="Modus wechseln: Strg+A"><span class="lbl-long">Auswahl / Verschieben</span><span class="lbl-short">Auswahl</span></button>
-            <button id="btn-profile-side" class="side-toggle hidden" title="Zwischen vorderem und hinterem Profilende wechseln">Profil: vorne</button>
-            <button id="btn-delete" title="Löschen (Entf)" aria-label="Löschen"><span class="lbl-long">Löschen</span><span class="lbl-short">🗑</span></button>
-            <button id="btn-undo" title="Rückgängig (Strg+Z)">↶</button>
-            <button id="btn-redo" title="Wiederholen (Strg+Y)">↷</button>
-            <!-- Profil sperren (ProfilSperre): danach keine Änderung an der Zeichnung, Stiftnotizen möglich -->
-            <button id="btn-lock" class="lock-toggle profile-doc-only" aria-pressed="false"><span class="lbl-long">🔓 Sperren</span><span class="lbl-short">🔓</span></button>
+            <button id="btn-mode-line" title="Profil zeichnen (Modus wechseln: Strg+A)" class="active"><svg class="ic" aria-hidden="true"><use href="#ic-linie"/></svg><span>Zeichnen</span></button>
             <!-- Profil grob mit dem Stift skizzieren, Masse freihand schreiben (js/skizze/) -->
-            <button id="btn-skizze" class="profile-doc-only" aria-pressed="false" title="Profil grob mit dem Stift skizzieren, die App macht gerade Schenkel daraus"><span class="lbl-long">✏️ Skizze</span><span class="lbl-short">✏️</span></button>
-            <button id="btn-masse" class="profile-doc-only" aria-pressed="false" title="Längen und Winkel mit dem Stift über die Masse schreiben"><span class="lbl-long">✍️ Masse</span><span class="lbl-short">✍️</span></button>
-            <!-- Datei: Neu, Öffnen, Speichern. Auf dem Handy im Menü "⋯" (siehe #mobile-menu).
+            <button id="btn-skizze" class="profile-doc-only" aria-pressed="false" title="Profil grob mit dem Stift skizzieren, die App macht gerade Schenkel daraus"><svg class="ic" aria-hidden="true"><use href="#ic-stift"/></svg><span>Stift</span></button>
+            <button id="btn-mode-select" title="Punkte und Schenkel auswählen und verschieben (Modus wechseln: Strg+A)"><svg class="ic" aria-hidden="true"><use href="#ic-auswahl"/></svg><span>Auswählen</span></button>
+            <button id="btn-delete" title="Löschen (Entf)"><svg class="ic" aria-hidden="true"><use href="#ic-weg"/></svg><span>Löschen</span></button>
+            <button id="btn-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg class="ic" aria-hidden="true"><use href="#ic-zurueck"/></svg><span class="nur-gross">Rückgängig</span></button>
+            <button id="btn-redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"><svg class="ic" aria-hidden="true"><use href="#ic-vor"/></svg></button>
+            <button id="btn-masse" class="profile-doc-only" aria-pressed="false" title="Längen und Winkel mit dem Stift über die Masse schreiben"><svg class="ic" aria-hidden="true"><use href="#ic-masse"/></svg><span>Masse</span></button>
+            <!-- Profil sperren (ProfilSperre): danach keine Änderung an der Zeichnung, Stiftnotizen möglich -->
+            <button id="btn-lock" class="lock-toggle profile-doc-only" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-offen"/></svg><span>Sperren</span></button>
+            <button id="btn-profile-side" class="side-toggle hidden" title="Zwischen vorderem und hinterem Profilende wechseln">Profil: vorne</button>
+            <span class="spacer desktop-only"></span>
+            <div class="zoom-group desktop-only">
+                <button id="btn-zoom-out" class="nur-maus" title="Herauszoomen (Strg+Minus)" aria-label="Herauszoomen">−</button>
+                <button id="btn-zoom-fit" title="Ganzes Profil zeigen (Strg+0)" aria-label="Ganzes Profil zeigen"><svg class="ic" aria-hidden="true"><use href="#ic-einpassen"/></svg></button>
+                <button id="btn-zoom-in" class="nur-maus" title="Hereinzoomen (Strg+Plus)" aria-label="Hereinzoomen">+</button>
+            </div>
+            <button id="btn-export-pdf" class="desktop-only" title="PDF ausgeben (Strg+P)">PDF</button>
+            <button id="btn-export-dxf" class="desktop-only" title="DXF exportieren (Strg+E)">DXF</button>
+            <!-- Knöpfe ohne eigenen Platz in der Leiste: Menü „Mehr“ und Tastenkürzel lösen sie aus.
                  Name der offenen Datei und ungespeicherte Änderungen (●) stehen im Fenstertitel. -->
-            <span class="toolbar-group desktop-only">
+            <span class="nur-menue">
                 <button id="btn-new" title="Neue Zeichnung (Alt+N)">Neu</button>
                 <button id="btn-import-json" title="Öffnen (Strg+O)">Öffnen</button>
                 <button id="btn-export-json" title="Speichern (Strg+S)">Speichern</button>
-            </span>
-            <!-- Vorlagen-Menü: Profil aus Vorlage, als Vorlage speichern (TemplateController) -->
-            <button id="btn-templates" class="desktop-only profile-doc-only" title="Profilvorlagen: verwenden oder aktuelles Profil als Vorlage speichern" aria-haspopup="true" aria-label="Vorlagen"><span class="lbl-long">📐 Vorlagen</span><span class="lbl-short">📐</span></button>
-            <span class="spacer desktop-only"></span>
-            <div class="zoom-group desktop-only">
-                <button id="btn-zoom-out" title="Herauszoomen (Strg+Minus)">−</button>
-                <button id="btn-zoom-fit" title="Ganzes Profil zeigen (Strg+0)" aria-label="Ganzes Profil zeigen">⤢</button>
                 <button id="btn-zoom-reset" title="Massstab 1:1">1:1</button>
-                <button id="btn-zoom-in" title="Hereinzoomen (Strg+Plus)">+</button>
-            </div>
-            <button id="btn-export-pdf" class="desktop-only" title="PDF ausgeben (Strg+P)">PDF</button>
-            <!-- <button id="btn-export-png">PNG</button> -->
-            <button id="btn-export-dxf" class="desktop-only" title="DXF exportieren (Strg+E)">DXF</button>
-            <button id="btn-more" class="mobile-only" title="Weitere Aktionen" aria-label="Weitere Aktionen" aria-haspopup="true">⋯</button>
+                <button id="btn-templates" aria-haspopup="true">Vorlagen</button>
+            </span>
+            <button id="btn-more" title="Weitere Aktionen" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#ic-mehr"/></svg><span>Mehr</span></button>
         </div>
 
-        <!-- Handy: Menü der ausgeblendeten Toolbar-Aktionen. data-click löst den
-             jeweiligen (versteckten) Toolbar-Button aus, damit die Logik an
-             einer Stelle bleibt. -->
+        <!-- Menü „Mehr“. data-click löst den jeweiligen Knopf bzw. das Häkchen aus,
+             damit die Logik an einer Stelle bleibt. -->
         <div id="mobile-menu" class="mobile-menu hidden" role="menu">
-            <button type="button" role="menuitem" data-action="profile" class="handy-only">☰ Profile des Projekts …</button>
-            <button type="button" role="menuitem" data-click="btn-new">Neu</button>
-            <button type="button" role="menuitem" data-action="fit">Ganzes Profil zeigen</button>
-            <button type="button" role="menuitem" data-click="btn-zoom-reset">Zoom 1:1</button>
-            <button type="button" role="menuitem" data-click="btn-export-pdf">PDF ausgeben</button>
-            <button type="button" role="menuitem" data-click="btn-export-dxf">DXF exportieren</button>
-            <button type="button" role="menuitem" data-click="btn-export-json">Speichern</button>
-            <button type="button" role="menuitem" data-click="btn-import-json">Öffnen</button>
-            <button type="button" role="menuitem" data-action="templates" class="profile-doc-only">📐 Vorlagen …</button>
-            <button type="button" role="menuitem" data-action="settings">⚙️ Einstellungen …</button>
+            <button type="button" role="menuitem" data-action="profile" class="handy-only">Bleche der Baustelle …</button>
+            <div class="mm-teil nur-zeichnen"><span class="mm-titel">Profil</span>
+                <button type="button" role="menuitem" data-click="btn-masse" data-sperrbar>Masse mit dem Stift schreiben</button>
+                <button type="button" role="menuitem" data-click="btn-delete" data-sperrbar>Löschen</button>
+                <button type="button" role="menuitem" data-click="btn-lock" data-text-gesperrt="Sperre aufheben">Profil sperren</button>
+                <button type="button" role="menuitemcheckbox" data-click="chk-conical" data-sperrbar>Konisches Profil</button>
+                <button type="button" role="menuitem" data-click="btn-plug-auto" data-sperrbar>Automatisch steckbar</button>
+                <button type="button" role="menuitem" data-action="template-save">Als Vorlage speichern …</button>
+            </div>
+            <div class="mm-teil nur-zeichnen"><span class="mm-titel">Ansicht</span>
+                <button type="button" role="menuitemcheckbox" data-click="chk-show-dimensions">Masse und Winkel anzeigen</button>
+                <button type="button" role="menuitem" data-action="fit">Ganzes Profil zeigen</button>
+                <button type="button" role="menuitem" data-click="btn-zoom-reset">Massstab 1:1</button>
+            </div>
+            <div class="mm-teil"><span class="mm-titel">Datei</span>
+                <button type="button" role="menuitem" data-click="btn-export-pdf" class="nur-handy">PDF ausgeben</button>
+                <button type="button" role="menuitem" data-click="btn-export-dxf" class="nur-handy">DXF exportieren</button>
+                <button type="button" role="menuitem" data-click="btn-new">Neu</button>
+                <button type="button" role="menuitem" data-click="btn-import-json">Öffnen</button>
+                <button type="button" role="menuitem" data-click="btn-export-json">Speichern</button>
+                <button type="button" role="menuitem" data-action="templates" class="profile-doc-only">Vorlagen …</button>
+                <button type="button" role="menuitem" data-action="settings">Einstellungen …</button>
+            </div>
         </div>
 
         <!-- Vorlagen-Menü (Inhalt von TemplateController) -->
@@ -132,13 +169,13 @@
     <!-- Profile des Projekts (ProfileListController): Leiste links, zuklappbar; Handy: Einschub -->
     <aside id="profil-leiste" class="profil-leiste" aria-label="Profile des Projekts">
         <div class="pl-kopf">
-            <button type="button" data-aktion="zu" class="pl-toggle" title="Profilliste zuklappen" aria-expanded="true">◂</button>
-            <span class="pl-titel">Profile <span class="pl-anzahl"></span></span>
+            <button type="button" data-aktion="zu" class="pl-toggle" title="Liste zuklappen" aria-expanded="true"><svg class="ic" aria-hidden="true"><use href="#ic-links"/></svg></button>
+            <span class="pl-titel">Bleche <span class="pl-anzahl"></span></span>
         </div>
         <div class="pl-liste"></div>
         <div class="pl-fuss">
             <button type="button" data-aktion="neu" class="pl-neu" title="Neues Blechprofil im Projekt"><span class="pl-plus">+</span><span class="pl-neu-text"> Neues Blech</span></button>
-            <button type="button" id="btn-skizze-einfuegen" class="pl-neu pl-skizze-einfuegen" title="Profile aus einem Foto der Handskizze anlegen (Antwort der Claude-App einfügen)"><span class="pl-plus">📋</span><span class="pl-neu-text"> Skizze einfügen</span></button>
+            <button type="button" id="btn-skizze-einfuegen" class="pl-neu pl-skizze-einfuegen" title="Profile aus einem Foto der Handskizze anlegen (Antwort der Claude-App einfügen)"><span class="pl-plus"><svg class="ic" aria-hidden="true"><use href="#ic-stift"/></svg></span><span class="pl-neu-text"> Skizze einfügen</span></button>
         </div>
     </aside>
     <div id="profil-leiste-schleier" class="profil-leiste-schleier"></div>
@@ -153,7 +190,7 @@
                 <canvas id="canvas"></canvas>
 
                 <!-- Gesperrtes Profil: Hinweis oben links (ProfilSperre, Stiftnotizen) -->
-                <div class="sperr-hinweis" aria-hidden="true">🔒 Gesperrt · aufs Raster tippen und Stück × Länge schreiben</div>
+                <div class="sperr-hinweis" aria-hidden="true">Gesperrt · aufs Raster tippen und Stück × Länge schreiben</div>
 
                 <!-- Inline-Eingabefeld zum Bearbeiten eines angeklickten Maß-/Winkel-Labels -->
                 <div id="label-edit-popup" class="label-edit-popup hidden">
@@ -183,7 +220,7 @@
                 </div>
             </div>
 
-            <p class="info-panel-hint">Speicherordner, Module, Materialien und Tastenkürzel: <button type="button" id="info-open-settings" class="status-btn">⚙️ Einstellungen</button></p>
+            <p class="info-panel-hint">Speicherordner, Module, Materialien und Tastenkürzel: <button type="button" id="info-open-settings" class="status-btn">Einstellungen</button></p>
         </div>
     </div>
 
@@ -507,8 +544,8 @@
         <div class="status-end">
             <!-- Handy: Optionen (.info-group) als Feld über der Leiste -->
             <button type="button" id="btn-options" class="info-btn mobile-only profile-tab-only" title="Profil-Optionen" aria-label="Profil-Optionen" aria-expanded="false">⋮</button>
-            <button type="button" id="btn-settings" class="info-btn" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
-            <button type="button" id="btn-info" class="info-btn" title="Info & Version" aria-label="Info & Version">ℹ️</button>
+            <button type="button" id="btn-settings" class="info-btn" title="Einstellungen" aria-label="Einstellungen"><svg class="ic" aria-hidden="true"><use href="#ic-regler"/></svg></button>
+            <button type="button" id="btn-info" class="info-btn" title="Info & Version" aria-label="Info & Version"><svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg></button>
         </div>
     </div>
 

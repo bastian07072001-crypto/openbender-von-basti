@@ -45,11 +45,11 @@ Diese Anleitung richtet sich an Entwicklerinnen und Entwickler. Sie beschreibt d
 
 Mitgelieferte Beispiele:
 
-- `modules/beispiel/module.js`: Zeigt fast alles, also Tab, Daten, Einstellungen, Menü-Eintrag, CSV-Datei, Zeichnen im Editor und eine PDF-Seite. Das Modul ist standardmässig ausgeschaltet; einschalten unter ⚙️ Einstellungen → Module.
+- `modules/beispiel/module.js`: Zeigt fast alles, also Tab, Daten, Einstellungen, Menü-Eintrag, CSV-Datei, Zeichnen im Editor und eine PDF-Seite. Das Modul ist standardmässig ausgeschaltet; einschalten unter Mehr → Einstellungen → Module.
 
 Im Entwicklungsstand (nicht in jeder veröffentlichten Version enthalten):
 
-- `modules/grundformen/module.js`: Profilvorlagen mit eigener Logik (Winkel mit optionalem Umschlag, U- und Z-Profil, Mauerabdeckung), standardmässig aus. Einfache Vorlagen brauchen kein Modul: Anwender legen sie direkt in der App an (📐 Vorlagen → Aktuelles Profil als Vorlage speichern).
+- `modules/grundformen/module.js`: Profilvorlagen mit eigener Logik (Winkel mit optionalem Umschlag, U- und Z-Profil, Mauerabdeckung), standardmässig aus. Einfache Vorlagen brauchen kein Modul: Anwender legen sie direkt in der App an (Mehr → Als Vorlage speichern).
 - `modules/blindpaneele/module.js`: Eigene Dokumentart mit eigenem Tab, Zeichnung mit ziehbaren Ecken (SVG), Abwicklung und DXF für die CNC-Fräse.
 - `modules/biegereihenfolge/`: Tab „Biegefolge“ beim Blechprofil, Rechnung mit Maschinenquerschnitt aus einer DXF-Zeichnung. Zeigt, wie ein grösseres Modul aus mehreren Quelldateien (`lib/`, `src/`) mit einem Bauskript zur einzelnen `module.js` zusammengesetzt wird.
 
@@ -89,9 +89,9 @@ export default {
 
 So probierst du es aus:
 
-1. In den Einstellungen (⚙️ in der Statusleiste) unter **Allgemein** einen Speicherordner wählen.
-2. ⚙️ **Einstellungen → Module → Modul installieren (.js)** und die Datei wählen.
-3. Danach: 📐 **Vorlagen → Profil aus Vorlage …**
+1. In den Einstellungen (Mehr → Einstellungen) unter **Allgemein** einen Speicherordner wählen.
+2. **Einstellungen → Module → Modul installieren (.js)** und die Datei wählen.
+3. Danach: **Mehr → Vorlagen → Profil aus Vorlage …** oder die Kachel bei **+ Neues Blech**
 
 Während der Entwicklung geht es schneller, wenn du die Datei direkt in den Ordner `<Speicherordner>/Module/` legst und die Seite neu lädst. Alternativ kannst du dein Modul wie die mitgelieferten unter `modules/` eintragen (siehe [4](#4-installieren-und-verteilen)).
 
@@ -140,7 +140,7 @@ export default {
     Kunde Meier/           ← Profile wie gewohnt
 ```
 
-- **Installieren:** über ⚙️ Einstellungen → Module → Modul installieren (.js). Die Datei wird geprüft und als `<id>.js` in den Ordner kopiert. Eine ältere Version desselben Moduls wird dabei ersetzt. Von Hand in den Ordner gelegte `.js`-Dateien werden beim nächsten Start geladen.
+- **Installieren:** über Mehr → Einstellungen → Module → Modul installieren (.js). Die Datei wird geprüft und als `<id>.js` in den Ordner kopiert. Eine ältere Version desselben Moduls wird dabei ersetzt. Von Hand in den Ordner gelegte `.js`-Dateien werden beim nächsten Start geladen.
 - **Gemeinsam nutzen:** Liegt der Speicherordner auf einem Netzlaufwerk, haben alle Arbeitsplätze dieselben Module und Lizenzen.
 - **Ein/aus** wird pro Browser gemerkt. Ausschalten wirkt sofort, ohne Neuladen.
 - **Nach einem Neustart** fragt der Browser je nach Einstellung einmal nach dem Zugriff auf den Ordner. Bis dahin erscheint unten der Hinweis „Module laden“. In Chrome mit „Bei jedem Besuch zulassen“ und in der installierten App entfällt das meist.
@@ -238,9 +238,9 @@ Zahlen kommen als `Number` zurück, `check` als `true` oder `false`.
 
 ### 5.8 Profilvorlagen – `api.templates`
 
-**`add({ id, name, category?, description?, params, build })`**: Die Vorlage erscheint unter 📐 Vorlagen → **Profil aus Vorlage …** mit Parametern, Live-Vorschau und Abwicklung, zusammen mit den eigenen Vorlagen der Anwender.
+**`add({ id, name, category?, description?, params, build })`**: Die Vorlage erscheint als Kachel bei **+ Neues Blech** und unter Mehr → Vorlagen → **Profil aus Vorlage …** mit Parametern, Live-Vorschau und Abwicklung, zusammen mit den eigenen Vorlagen der Anwender.
 
-> Für feste Formen mit veränderbaren Längen und Winkeln braucht es kein Modul: Anwender speichern ein gezeichnetes Profil mit 📐 Vorlagen → **Aktuelles Profil als Vorlage speichern** (Datei im Speicherordner, Unterordner `Vorlagen`). Ein Modul lohnt sich, wenn die Vorlage Logik braucht, z.B. Schenkel nur bei Wert > 0, Prüfungen oder eine passende Stückliste.
+> Für feste Formen mit veränderbaren Längen und Winkeln braucht es kein Modul: Anwender speichern ein gezeichnetes Profil mit Mehr → **Als Vorlage speichern** (Datei im Speicherordner, Unterordner `Vorlagen`). Ein Modul lohnt sich, wenn die Vorlage Logik braucht, z.B. Schenkel nur bei Wert > 0, Prüfungen oder eine passende Stückliste.
 
 - `params` sind Felder wie bei `prompt`. Die zuletzt verwendeten Werte merkt sich der Browser.
 - `category` gruppiert die Vorlagen in der Liste; Standard ist der Modulname.
@@ -289,6 +289,8 @@ api.documents.addType({
     name: 'Blindpaneel',
     description: 'Paneel aus Verbundplatte …',
     icon: '▭',
+    image: '<svg viewBox="0 0 96 64">…</svg>',   // Bild der Kachel bei „+ Neues Blech“ (optional, sonst icon)
+    tileText: 'Form, Abwicklung, Fräsen',          // kurzer Text der Kachel (optional, sonst description)
     mainTab: tab.key,
     coreTabs: ['cutlist'],
     hideCutlist: true,
@@ -447,7 +449,7 @@ Zum Debuggen: Konsole öffnen (F12). Fehlermeldungen beginnen mit `Modul „<id>
 - Der Herausgeber besitzt ein **Schlüsselpaar**. Mit dem **privaten** Schlüssel stellt er Lizenzen aus, und zwar nur im Lizenz-Werkzeug, nie in der App.
 - OpenBender kennt die **öffentlichen** Schlüssel der anerkannten Herausgeber (`js/modules/publishers.js`) und prüft Lizenzen damit **offline**.
 - Ein Lizenzschlüssel sieht so aus: `OB1.<Daten>.<Signatur>`. Die Daten enthalten Herausgeber, Modul-ID, Lizenznehmer, Ausstellungsdatum und Ablaufdatum (oder unbefristet). Die Signatur ist ECDSA P-256 / SHA-256. Jede Änderung, etwa ein anderes Datum oder ein anderes Modul, macht sie ungültig.
-- Der Kunde gibt den Schlüssel unter ⚙️ Einstellungen → Module → **Lizenz eingeben** ein. Er wird in `Module/lizenzen.json` im Speicherordner abgelegt und gilt damit für alle Arbeitsplätze mit diesem Ordner.
+- Der Kunde gibt den Schlüssel unter Mehr → Einstellungen → Module → **Lizenz eingeben** ein. Er wird in `Module/lizenzen.json` im Speicherordner abgelegt und gilt damit für alle Arbeitsplätze mit diesem Ordner.
 
 ### Im Modul
 

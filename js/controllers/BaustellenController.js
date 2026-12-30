@@ -1,13 +1,15 @@
 import { BaustellenSpeicher, baustellenInfo, baustellenName, istSicherung, SICHERUNG_FORMAT } from '../storage/BaustellenSpeicher.js';
 import { isProjectFile } from '../models/ProjectStore.js';
+import { symbol } from '../ui/Symbole.js';
 import { profileThumbnail } from './FileBrowserController.js';
+import { UserTemplates } from '../templates/UserTemplates.js';
 import { Toast } from '../utils/Toast.js';
 
 /**
  * Baustellen-Übersicht (Startseite). Eine Baustelle ist ein Projekt mit
  * seinen Blechen. Beim Start der App erscheint immer die Übersicht; erst nach
  * dem Anlegen oder Wählen einer Baustelle kommt die bekannte Oberfläche.
- * "🏠 Baustellen" in der Reiterleiste führt zurück.
+ * "Baustellen" in der Reiterleiste führt zurück.
  *
  * Gespeichert wird automatisch: jede Änderung landet über den Autosave
  * (main.js) mit schreiben(data) in der offenen Baustelle (BaustellenSpeicher,
@@ -217,14 +219,14 @@ export class BaustellenController {
             const zeile = [info.nr ? `Nr. ${info.nr}` : '', `${info.anzahl} ${info.anzahl === 1 ? 'Blech' : 'Bleche'}`].filter(Boolean).join(' · ');
             return `<div class="bs-karte${offen ? ' bs-offen' : ''}" data-id="${esc(rec.id)}">
                 <button type="button" class="bs-oeffnen" data-bs="oeffnen" title="Baustelle öffnen">
-                    <span class="bs-thumb fb-thumb">${info.profil ? profileThumbnail({ profile: info.profil }) : '<span class="bs-thumb-leer">🏗️</span>'}</span>
+                    <span class="bs-thumb fb-thumb">${info.profil ? profileThumbnail({ profile: info.profil }) : '<span class="bs-thumb-leer">–</span>'}</span>
                     <span class="bs-text">
                         <strong>${esc(info.name)}</strong>
                         <span>${esc(zeile)}</span>
                         <span class="bs-wann">${offen ? 'zuletzt offen · ' : ''}bearbeitet ${esc(wann(rec.modified))}</span>
                     </span>
                 </button>
-                <button type="button" class="bs-mehr" data-bs="mehr" title="Umbenennen, kopieren, als Datei speichern, löschen" aria-label="Weitere Aktionen">⋯</button>
+                <button type="button" class="bs-mehr" data-bs="mehr" title="Umbenennen, kopieren, als Datei speichern, löschen" aria-label="Weitere Aktionen">${symbol('mehr')}</button>
             </div>`;
         }).join('');
     }
@@ -325,10 +327,10 @@ export class BaustellenController {
             title: name,
             html: '<p class="info-panel-desc">Was möchtest du mit der Baustelle machen?</p>',
             buttons: [
-                { label: '✎ Umbenennen', value: 'umbenennen' },
-                { label: '⧉ Kopieren', value: 'kopieren' },
-                { label: '💾 Als Datei', value: 'datei' },
-                { label: '🗑 Löschen', value: 'loeschen' }
+                { label: 'Umbenennen', value: 'umbenennen' },
+                { label: 'Kopieren', value: 'kopieren' },
+                { label: 'Als Datei', value: 'datei' },
+                { label: 'Löschen', value: 'loeschen' }
             ]
         });
         if (wahl === 'umbenennen') await this.umbenennen(rec);
@@ -390,7 +392,8 @@ export class BaustellenController {
         }
         const d = new Date();
         const pad = (n) => String(n).padStart(2, '0');
-        herunterladen({ format: SICHERUNG_FORMAT, version: 1, exportiert: d.toISOString(), baustellen: liste },
+        const vorlagen = await UserTemplates.sicherung();
+        herunterladen({ format: SICHERUNG_FORMAT, version: 1, exportiert: d.toISOString(), baustellen: liste, ...(vorlagen.length ? { vorlagen } : {}) },
             `Baustellen-Sicherung_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`);
         Toast.show(`${liste.length} ${liste.length === 1 ? 'Baustelle' : 'Baustellen'} in eine Datei gesichert. Am besten in „Dateien“ / OneDrive ablegen.`, 'info', 6000);
     }
@@ -411,8 +414,9 @@ export class BaustellenController {
                 lsSet(AKTIV_KEY, null);
             }
         }
+        const vorlagen = await UserTemplates.einlesen(data.vorlagen);
         await this.zeigen({ sichern: false });
-        const teile = [`${neu} neu`, ersetzt ? `${ersetzt} durch neueren Stand ersetzt` : '', gleich ? `${gleich} schon aktuell` : ''].filter(Boolean);
+        const teile = [`${neu} neu`, ersetzt ? `${ersetzt} durch neueren Stand ersetzt` : '', gleich ? `${gleich} schon aktuell` : '', vorlagen ? `${vorlagen} ${vorlagen === 1 ? 'Vorlage' : 'Vorlagen'}` : ''].filter(Boolean);
         Toast.show(`Sicherung eingelesen: ${teile.join(', ')}.`, 'info', 6000);
     }
 }

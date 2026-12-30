@@ -1,3 +1,4 @@
+import { bauteilWaehlen } from './ui/BauteilKacheln.js';
 import { Profile } from './models/Profile.js';
 import { View } from './models/View.js';
 
@@ -32,6 +33,7 @@ import { Autosave } from './utils/Autosave.js';
 import { ProjectStore, PROJECT_FIELDS, PROFILE_FIELDS, isProjectFile, readProjectFile } from './models/ProjectStore.js';
 import { ProfileListController, profilName, profilInfo, abwicklungVon } from './controllers/ProfileListController.js';
 import { Toast } from './utils/Toast.js';
+import { UserTemplates } from './templates/UserTemplates.js';
 import { TemplateController } from './templates/TemplateController.js';
 import { SettingsController } from './ui/SettingsController.js';
 import { Materials, CHANGED_EVENT as MATERIALS_CHANGED } from './utils/Materials.js';
@@ -114,6 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const editingBack = profile.isEditingBack();
 
         if (chkConical) chkConical.checked = profile.conical;
+        document.body.classList.toggle('konisch', profile.conical);   // Optionen in der Statusleiste
         const btnSwapEnds = document.getElementById('btn-swap-ends');
         if (btnSwapEnds) btnSwapEnds.classList.toggle('hidden', !profile.conical);
         if (btnSide) {
@@ -265,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (viewCutlist) viewCutlist.classList.toggle('cutlist-table-hidden', type.hideCutlist);
         if (tabBtnCutlist) {
             tabBtnCutlist.innerHTML = type.hideCutlist
-                ? '<span class="lbl-long">📋 Projekt</span><span class="lbl-short">📋 Projekt</span>'
+                ? '<span class="lbl-long">Projekt</span><span class="lbl-short">Projekt</span>'
                 : cutlistTabLabel;
         }
         if (moduleHost) moduleHost.ui.applyDocType(type.id);
@@ -304,35 +307,73 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ok) projectStore.select(ok.id);
             else projectStore.add('profile');
             if (meldung) {
-                Toast.show(`Ausmasse der Art „${aktiv.type}“ lassen sich nur mit dem zugehörigen Modul bearbeiten (🔌 Module verwalten). Ihre Daten bleiben in der Datei erhalten.`
+                Toast.show(`Ausmasse der Art „${aktiv.type}“ lassen sich nur mit dem zugehörigen Modul bearbeiten (Einstellungen → Module). Ihre Daten bleiben in der Datei erhalten.`
                     + (ok ? '' : ' Für die Arbeit wurde ein leeres Blechprofil ergänzt.'), 'warning', 7000);
             }
         }
         if (profileList) profileList.render();
     }
 
-    // Leiste „Neues Profil“ / „Neues Ausmass“: Art wählen (nur wenn Module
-    // weitere Arten anbieten), Eintrag hinter dem aktiven anlegen. Die Art
-    // bekommt mit onNew({ from }) die Moduldaten des bisher aktiven Eintrags,
-    // wenn er von derselben Art ist (Einstellungen als Vorschlag übernehmen).
-    async function neuesAusmass() {
-        const arten = alleArten();
-        let typeId = 'profile';
-        if (arten.length > 1) {
-            typeId = await moduleHost.ui.openNewDialog(arten, {
-                title: 'Neues Blech',
-                text: 'Was möchtest du dem Projekt hinzufügen?',
-                note: 'Das neue Blech kommt hinter das aktive. Projekt-Nr., Projekt-Name und Zeichner gelten für alle Ausmasse.'
-            });
-            if (!typeId) return false;
-        }
+    // Noch unberührtes Startblech einer neuen Baustelle (eine Linie 50 mm, ohne
+    // Name, Stückliste und Notizen)? Dann ersetzt es das erste gewählte Blech.
+    function istStartblech(e) {
+        const g = e.profile || {};
+        const p = g.points || [];
+        return (e.type || 'profile') === 'profile' && !(e.fields.profileName || '').trim()
+            && !(e.cutlist || []).length && !(e.notes || []).length && !g.conical
+            && p.length === 2 && (g.segments || []).length === 1
+            && Math.abs(Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y) - 50) < 0.001;
+    }
+
+    // Eintrag der Art typeId hinter dem aktiven anlegen. Eine Modul-Art bekommt mit
+    // onNew({ from }) die Moduldaten des bisher aktiven Eintrags, wenn er von
+    // derselben Art ist (Einstellungen als Vorschlag übernehmen).
+    function blechAnlegen(typeId) {
         const vorher = projectStore.sync();
+        const ersetzen = projectStore.count === 1 && istStartblech(vorher);
         projectStore.add(typeId);
         const type = findDocType(typeId);
         if (type && type.onNew) {
             const from = vorher.type === typeId && vorher.modules && type.moduleId ? kopieVon(vorher.modules[type.moduleId]) : null;
             try { type.onNew({ from }); } catch (e) { console.error(`Modul „${type.moduleId}“ onNew:`, e); }
         }
+        if (ersetzen) projectStore.remove(vorher.id, artBearbeitbar);
+    }
+
+    // Leiste „+ Neues Blech“: Kacheln „Was willst du kanten?“ (js/ui/BauteilKacheln.js),
+    // danach das gewählte Blech anlegen. Rückgabe: wurde etwas angelegt?
+    async function neuesAusmass() {
+        const ui = moduleHost.ui;
+        const vorlagen = await ui.vorlagenKacheln();
+        const wahl = await bauteilWaehlen({
+            ui,
+            vorlagen,
+            vorlagenOrdner: UserTemplates.imOrdner(),
+            arten: alleArten().filter(t => t.id !== 'profile')
+        });
+        if (!wahl) return false;
+        if (wahl.art === 'typ') {
+            blechAnlegen(wahl.typ);
+            return true;
+        }
+        if (wahl.art === 'foto') {
+            skizzeEinfuegen.oeffnen();   // legt selbst an
+            return false;
+        }
+        if (wahl.art === 'vorlage') {
+            return ui.openTemplates({
+                key: wahl.key,
+                vorher: (vorlage) => {
+                    blechAnlegen('profile');
+                    projectController.setFormData({ ...projectController.getFormData(), profileName: vorlage.name });
+                }
+            });
+        }
+        blechAnlegen('profile');
+        if (currentTab !== 'profile') switchTab('profile');
+        document.getElementById('btn-mode-line').click();   // gleich zeichnen, nicht auswählen
+        fitProfileToView();
+        if (wahl.art === 'stift') skizzenModus.starten();
         return true;
     }
 
@@ -453,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let neuZeichnen = () => {};   // Renderer gibt es erst weiter unten
     const sperre = new ProfilSperre({ onChange: () => markChanged() });
     const profilGesperrt = () => sperre.gesperrt && currentDocType.id === 'profile';
-    const sperrHinweis = () => Toast.show('Das Profil ist gesperrt. Zum Ändern zuerst 🔒 Gesperrt antippen.', 'info', 3500);
+    const sperrHinweis = () => Toast.show('Das Profil ist gesperrt. Zum Ändern oben „Gesperrt“ antippen.', 'info', 3500);
     const stiftNotizen = new StiftNotizen({
         view,
         container: document.getElementById('canvas-container'),
@@ -674,7 +715,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const reiter = [...document.querySelectorAll('.main-tab-btn')].filter(b => b.offsetWidth > 0);
             if (reiter.some(b => b.scrollWidth > b.clientWidth + 1)) body.classList.add('kurze-reiter');
             // Stufe 1: kurze Beschriftungen; Stufe 2 (bricht die Toolbar immer
-            // noch um): Datei, Vorlagen und Module ins Menü „⋯“ wie auf dem Handy
+            // noch um): PDF und DXF ins Menü „Mehr“ wie auf dem Handy
             const leiste = document.getElementById('toolbar');
             const bricht = () => {
                 const teile = leiste ? [...leiste.children].filter(e => e.offsetWidth > 0 && !e.classList.contains('spacer')) : [];
@@ -885,7 +926,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // (siehe PlugProfile). Danach bleiben die Längen von Hand änderbar.
         const applyPlugProfile = (side) => {
             if (profilGesperrt()) {
-                Toast.show('Das Profil ist gesperrt: das Steckprofil wird nicht neu berechnet. Zum Berechnen die Sperre aufheben (🔒) und „Automatisch steckbar“ tippen.', 'warning', 6000);
+                Toast.show('Das Profil ist gesperrt: das Steckprofil wird nicht neu berechnet. Zum Berechnen die Sperre aufheben und „Automatisch steckbar“ tippen.', 'warning', 6000);
                 return;
             }
             const thickness = projectController.getFormData().materialThickness;
@@ -1078,7 +1119,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const anzahl = projectStore.count;
             aktivenEintragPruefen({ meldung: false });
             if (fehlend.length) {
-                Toast.show(`Das Projekt enthält Ausmasse, deren Modul nicht aktiv ist (${fehlend.join(', ')}). Sie bleiben in der Datei erhalten, lassen sich aber erst mit dem Modul bearbeiten (🔌 Module verwalten).`
+                Toast.show(`Das Projekt enthält Ausmasse, deren Modul nicht aktiv ist (${fehlend.join(', ')}). Sie bleiben in der Datei erhalten, lassen sich aber erst mit dem Modul bearbeiten (Einstellungen → Module).`
                     + (projectStore.count > anzahl ? ' Für die Arbeit wurde ein leeres Blechprofil ergänzt.' : ''), 'warning', 7000);
             }
             dokName = name;
@@ -1924,25 +1965,42 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnZoomFit = document.getElementById('btn-zoom-fit');
     if (btnZoomFit) btnZoomFit.addEventListener('click', () => { fitProfileToView(); requestRedraw(); });
 
-    // Menü "⋯" mit den auf dem Handy ausgeblendeten Toolbar-Aktionen
+    // Menü „Mehr“: alles, was in der Toolbar keinen eigenen Platz hat
     const btnMore = document.getElementById('btn-more');
     const mobileMenu = document.getElementById('mobile-menu');
     const toolbarEl = document.getElementById('toolbar');
-    const closeMobileMenu = () => mobileMenu && mobileMenu.classList.add('hidden');
+    const closeMobileMenu = () => {
+        if (!mobileMenu) return;
+        mobileMenu.classList.add('hidden');
+        if (btnMore) btnMore.setAttribute('aria-expanded', 'false');
+    };
 
     if (btnMore && mobileMenu) {
+        // Vor dem Öffnen: was gerade nicht geht grau, Häkchen und Texte nachführen
+        const menueStand = () => {
+            const gesperrt = profilGesperrt();
+            mobileMenu.querySelectorAll('[data-click]').forEach(item => {
+                const ziel = document.getElementById(item.dataset.click);
+                if (!ziel) return;
+                item.classList.toggle('disabled', ziel.disabled || ziel.classList.contains('disabled') || (gesperrt && 'sperrbar' in item.dataset));
+                if (ziel.type === 'checkbox') item.setAttribute('aria-checked', String(ziel.checked));
+                if (item.dataset.textGesperrt) {
+                    item.dataset.textFrei = item.dataset.textFrei || item.textContent;
+                    item.textContent = gesperrt ? item.dataset.textGesperrt : item.dataset.textFrei;
+                }
+            });
+        };
         btnMore.addEventListener('click', (e) => {
             e.stopPropagation();
             const opening = mobileMenu.classList.contains('hidden');
             if (opening) {
-                mobileMenu.style.top = `${toolbarEl.getBoundingClientRect().bottom + 4}px`;
-                // Ansichts-Aktionen nur im Profil-Tab
-                const profileActive = viewProfile && viewProfile.classList.contains('active');
-                mobileMenu.querySelectorAll('[data-action="fit"], [data-click="btn-zoom-reset"]').forEach(item => {
-                    item.classList.toggle('disabled', !profileActive);
-                });
+                const oben = toolbarEl.getBoundingClientRect().bottom + 4;
+                mobileMenu.style.top = `${oben}px`;
+                mobileMenu.style.maxHeight = `${window.innerHeight - oben - 8}px`;
+                menueStand();
             }
             mobileMenu.classList.toggle('hidden', !opening);
+            btnMore.setAttribute('aria-expanded', String(opening));
         });
 
         mobileMenu.addEventListener('click', (e) => {
@@ -1951,12 +2009,15 @@ document.addEventListener('DOMContentLoaded', () => {
             closeMobileMenu();
             if (item.dataset.action === 'fit') {
                 fitProfileToView();
+                requestRedraw();
             } else if (item.dataset.action === 'profile') {
                 profileList.setOffen(true);
             } else if (item.dataset.action === 'settings') {
                 if (settings) settings.open();
             } else if (item.dataset.action === 'templates') {
                 templateController.toggleMenu(btnMore);
+            } else if (item.dataset.action === 'template-save') {
+                templateController.openSaveDialog();
             } else if (item.dataset.click) {
                 const target = document.getElementById(item.dataset.click);
                 if (target && !target.classList.contains('disabled')) target.click();
@@ -1986,7 +2047,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Tippen ausserhalb schliesst Menü und Optionsfeld
     document.addEventListener('pointerdown', (e) => {
-        if (mobileMenu && !mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && e.target !== btnMore) {
+        if (mobileMenu && !mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !btnMore.contains(e.target)) {
             closeMobileMenu();
         }
         if (statusBar && statusBar.classList.contains('options-open') && !statusBar.contains(e.target)) {
@@ -2028,7 +2089,7 @@ document.addEventListener('DOMContentLoaded', () => {
         project: projectController,
         setProfile: (data, opts = {}) => {
             if (profilGesperrt()) {
-                Toast.show('Das Profil ist gesperrt und wurde nicht ersetzt. Zuerst die Sperre aufheben (🔒) oder ein neues Profil anlegen.', 'warning', 6000);
+                Toast.show('Das Profil ist gesperrt und wurde nicht ersetzt. Zuerst die Sperre aufheben oder ein neues Profil anlegen.', 'warning', 6000);
                 return;
             }
             labelEditController.close();
@@ -2101,10 +2162,11 @@ document.addEventListener('DOMContentLoaded', () => {
             profile.loadData(data);
             updateConicalUI();
             eventHandler.setMode('draw');
+            globalEventBus.emit('mode:changed', 'line');
             drawingController.setActivePoint(profile.points.length - 1);
             globalEventBus.emit('profile:updated');
             massZonen.setzen(true, { leise: true });
-            Toast.show(`Profil aus der Skizze: ${steps.length} Schenkel. Jetzt die Längen über das orange ? schreiben. ↶ holt das alte Profil zurück.`, 'info', 7000);
+            Toast.show(`Profil aus der Skizze: ${steps.length} Schenkel. Jetzt die Längen über das orange ? schreiben. Rückgängig holt das alte Profil zurück.`, 'info', 7000);
         }
     });
     renderer.overlayDrawer = (ctx, info) => {
@@ -2130,7 +2192,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!liste.length) return null;
         const teile = liste.map(x => `${x.aktiv && liste.length === 1 ? '' : `„${x.name}“: `}Schenkel ${x.schenkel.join(', ')}`);
-        return `Erst alle Längen eintragen (${teile.join('; ')}). Mit ✍️ Masse über das orange ? schreiben.`;
+        return `Erst alle Längen eintragen (${teile.join('; ')}). Mit „Masse“ über das orange ? schreiben.`;
     };
     document.addEventListener('click', (e) => {
         const knopf = e.target.closest && e.target.closest('#btn-export-pdf, #btn-export-dxf, #btn-ruestauftrag');
@@ -2151,7 +2213,6 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         onChanged: markChanged,
         onAdd: neuesAusmass,
-        mehrereArten: () => alleArten().length > 1,
         typInfo: (entry) => {
             const type = findDocType(entry.type);
             if (!type) return { usable: false, name: entry.type, kurz: entry.type, icon: '📄', preview: null };
@@ -2172,7 +2233,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 📋 Skizze einfügen: Antwort der Claude-App (Foto der Handskizze) als
     // neue Profile hinter dem aktiven anlegen, siehe js/skizze/SkizzeEinfuegen.js
-    new SkizzeEinfuegen({
+    const skizzeEinfuegen = new SkizzeEinfuegen({
         button: document.getElementById('btn-skizze-einfuegen'),
         ui: moduleHost.ui,
         anlegen: (bleche) => {
@@ -2210,6 +2271,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     globalEventBus.on('profile:updated', () => profileList.schedule());
+    // Offene Längen (orange ?): Taste „Masse“ in der Toolbar zeigen
+    const masseTasteZeigen = () => document.body.classList.toggle('masse-offen', offeneLaengen(profile).length > 0);
+    globalEventBus.on('profile:updated', masseTasteZeigen);
+    masseTasteZeigen();
     globalEventBus.on('cutting:changed', () => profileList.schedule());
     // Änderungen in Modul-Tabs (z.B. Paneel geändert): Karte nachführen
     globalEventBus.on('document:changed', () => profileList.schedule());

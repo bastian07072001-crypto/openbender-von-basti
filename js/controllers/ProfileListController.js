@@ -1,6 +1,7 @@
 import { Profile } from '../models/Profile.js';
 import { profileThumbnail } from './FileBrowserController.js';
 import { laengeM } from './CutlistController.js';
+import { symbol } from '../ui/Symbole.js';
 import { Toast } from '../utils/Toast.js';
 
 const ZU_KEY = 'openbender.profilliste.zu';   // Bedienkomfort: Leiste zugeklappt?
@@ -43,14 +44,10 @@ export function profilInfo(entry, index) {
  * Dokumentarten von Modulen (z.B. Blindpaneele). Karte je Eintrag, neu,
  * duplizieren, umbenennen, löschen (mit Rückgängig), Reihenfolge. Zugeklappt
  * bleibt ein schmaler Streifen mit den Nummern. Auf dem Handy ist die Leiste
- * ein Einschub (Menü ⋯).
- *
- * Gibt es nur Blechprofile (kein Modul mit eigener Dokumentart), heisst alles
- * wie bisher „Profil“; sonst „Ausmass“.
+ * ein Einschub (Menü „Mehr“).
  *
  * options: { store, ui, setProfileName(name), onChanged(), onSelected(),
  *            onAdd() – Knopf „Neu“ (Art wählen, anlegen),
- *            mehrereArten() – gibt es Dokumentarten von Modulen?,
  *            typInfo(entry) – { usable, name, icon, preview: { thumbnail, text } | null } }
  */
 export class ProfileListController {
@@ -127,24 +124,20 @@ export class ProfileListController {
         const store = this.store;
         store.sync();
         const zu = document.body.classList.contains('profilliste-zu') && !document.body.classList.contains('profilliste-offen');
-        // Begriffe: nur Blechprofile möglich → „Profil“, sonst „Ausmass“
-        const ausmass = !!(this.options.mehrereArten && this.options.mehrereArten()) || store.entries.some(e => !istProfil(e));
         const titel = this.el.querySelector('.pl-titel');
-        if (titel && titel.firstChild) titel.firstChild.textContent = ausmass ? 'Ausmasse ' : 'Profile ';
-        this.el.setAttribute('aria-label', ausmass ? 'Ausmasse des Projekts' : 'Profile des Projekts');
+        if (titel && titel.firstChild) titel.firstChild.textContent = 'Bleche ';
+        this.el.setAttribute('aria-label', 'Bleche der Baustelle');
         const neu = this.el.querySelector('[data-aktion="neu"]');
         if (neu) {
-            neu.title = ausmass ? 'Neues Blech im Projekt (Blechprofil, Gaubenwange …)' : 'Neues Blechprofil im Projekt';
+            neu.title = 'Neues Blech: selbst zeichnen, aus einer Vorlage oder mit Rechner';
             const t = neu.querySelector('.pl-neu-text');
             if (t) t.textContent = ' Neues Blech';
         }
-        const handy = document.querySelector('#mobile-menu [data-action="profile"]');
-        if (handy) handy.textContent = ausmass ? '☰ Ausmasse des Projekts …' : '☰ Profile des Projekts …';
         const anzahl = this.el.querySelector('.pl-anzahl');
         if (anzahl) anzahl.textContent = `(${store.count})`;
         const toggle = this.el.querySelector('[data-aktion="zu"]');
         if (toggle) {
-            toggle.textContent = zu ? '▸' : '◂';
+            toggle.innerHTML = symbol(zu ? 'rechts' : 'links');
             toggle.title = zu ? 'Liste aufklappen' : 'Liste zuklappen';
             toggle.setAttribute('aria-expanded', String(!zu));
         }
@@ -163,11 +156,11 @@ export class ProfileListController {
             const k = this.karte(e, i);
             const aktiv = e.id === store.activeId;
             const aktionen = aktiv ? `<div class="pl-aktionen">
-                    <button type="button" data-aktion="hoch" title="Nach oben" ${i === 0 ? 'disabled' : ''}>▲</button>
-                    <button type="button" data-aktion="runter" title="Nach unten" ${i === store.count - 1 ? 'disabled' : ''}>▼</button>
-                    <button type="button" data-aktion="name" title="Umbenennen (auch Doppelklick)">✎</button>
-                    <button type="button" data-aktion="kopie" title="Duplizieren">⧉</button>
-                    <button type="button" data-aktion="weg" title="${einzig ? 'Der letzte Eintrag bleibt im Projekt' : 'Löschen'}" ${einzig ? 'disabled' : ''}>🗑</button>
+                    <button type="button" data-aktion="hoch" title="Nach oben" ${i === 0 ? 'disabled' : ''}>${symbol('hoch')}</button>
+                    <button type="button" data-aktion="runter" title="Nach unten" ${i === store.count - 1 ? 'disabled' : ''}>${symbol('runter')}</button>
+                    <button type="button" data-aktion="name" title="Umbenennen (auch Doppelklick)">${symbol('stift')}</button>
+                    <button type="button" data-aktion="kopie" title="Duplizieren">${symbol('kopie')}</button>
+                    <button type="button" data-aktion="weg" title="${einzig ? 'Der letzte Eintrag bleibt im Projekt' : 'Löschen'}" ${einzig ? 'disabled' : ''}>${symbol('weg')}</button>
                 </div>` : '';
             // nicht bearbeitbar (Modul fehlt): grau, ohne Aktionen ausser Reihenfolge/Löschen
             return `<div class="pl-karte ${aktiv ? 'active' : ''} ${k.usable ? '' : 'gesperrt'}" data-profil="${esc(e.id)}" role="button" tabindex="0" aria-current="${aktiv}"${k.usable ? '' : ' aria-disabled="true"'}>
@@ -178,7 +171,7 @@ export class ProfileListController {
                     <small>${esc(k.zeile1)}</small>
                     ${k.zeile2 ? `<small>${esc(k.zeile2)}</small>` : ''}
                 </div>
-                ${!aktiv && !k.usable ? `<div class="pl-aktionen"><button type="button" data-aktion="weg" title="Löschen" ${einzig ? 'disabled' : ''}>🗑</button></div>` : ''}
+                ${!aktiv && !k.usable ? `<div class="pl-aktionen"><button type="button" data-aktion="weg" title="Löschen" ${einzig ? 'disabled' : ''}>${symbol('weg')}</button></div>` : ''}
                 ${aktionen}
             </div>`;
         }).join('');
@@ -201,7 +194,7 @@ export class ProfileListController {
         const vorschau = t.preview || null;
         return {
             name: profilName(e, i, t.kurz || t.name),
-            art: t.usable ? `${t.icon ? t.icon + ' ' : ''}${t.name}` : `${t.name} – Modul nicht aktiv`,
+            art: t.usable ? t.name : `${t.name} – Modul nicht aktiv`,
             usable: t.usable,
             zeile1: vorschau && vorschau.text ? vorschau.text : (t.usable ? '' : 'Daten bleiben erhalten'),
             zeile2: '',
@@ -227,7 +220,7 @@ export class ProfileListController {
         if (karte && karte.dataset.profil !== this.store.activeId) {
             const entry = this.store.entries[this.store.indexOf(karte.dataset.profil)];
             if (entry && !istProfil(entry) && !this.typInfo(entry).usable) {
-                Toast.show(`„${esc(this.typInfo(entry).name)}“ lässt sich nur mit dem zugehörigen Modul bearbeiten (🔌 Module verwalten). Die Daten bleiben in der Datei erhalten.`, 'warning', 5000);
+                Toast.show(`„${esc(this.typInfo(entry).name)}“ lässt sich nur mit dem zugehörigen Modul bearbeiten (Einstellungen → Module). Die Daten bleiben in der Datei erhalten.`, 'warning', 5000);
                 return;
             }
         }

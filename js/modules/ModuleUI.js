@@ -229,7 +229,7 @@ export class ModuleUI {
 
     /**
      * Dialog. def: { title, html | content (Element), buttons: [{ label,
-     * value, primary }], wide, onOpen(el, close) }. Promise mit dem value des
+     * value, primary }], wide, className, onOpen(el, close) }. Promise mit dem value des
      * gedrückten Buttons (Schliessen/Esc: null).
      */
     modal(def = {}) {
@@ -237,7 +237,7 @@ export class ModuleUI {
             const overlay = document.createElement('div');
             overlay.className = 'info-panel-overlay module-dialog-overlay';
             const buttons = def.buttons || [{ label: 'OK', value: true, primary: true }];
-            overlay.innerHTML = `<div class="info-panel module-dialog${def.wide ? ' module-dialog-wide' : ''}" role="dialog" aria-modal="true">
+            overlay.innerHTML = `<div class="info-panel module-dialog${def.wide ? ' module-dialog-wide' : ''}${def.className ? ` ${def.className}` : ''}" role="dialog" aria-modal="true">
                 <button type="button" class="info-panel-close" data-close aria-label="Schliessen">✕</button>
                 <h2>${escapeHtml(def.title || '')}</h2>
                 <div class="module-dialog-body"></div>
@@ -320,12 +320,9 @@ export class ModuleUI {
 
     // --- Vorlagen-Auswahl ----------------------------------------------------
 
-    /**
-     * Profil aus Vorlage: eigene Vorlagen aus dem Speicherordner (Ordner
-     * "Vorlagen", siehe templates/UserTemplates.js) und Vorlagen aus Modulen.
-     */
-    async openTemplates() {
-        const own = (await UserTemplates.list(true)).map(({ file, template: t, readOnly }) => ({
+    /** Alle Vorlagen: eigene zuerst, dann die der Module. interactive: Ordner darf nachfragen */
+    async vorlagen(interactive = false) {
+        const own = (await UserTemplates.list(interactive)).map(({ file, template: t, readOnly }) => ({
             key: `user:${file}`,
             file,
             readOnly: !!readOnly,
@@ -336,19 +333,42 @@ export class ModuleUI {
             params: templateFields(t),
             build: (v) => ({ steps: stepsWithValues(t, v), start: t.start, direction: t.direction, conical: t.conical === true })
         }));
-        const templates = [...own, ...this.host.templates];
+        return [...own, ...this.host.templates];
+    }
+
+    /** Vorlagen für die Kacheln bei „+ Neues Blech“: [{ key, name, bild }] */
+    async vorlagenKacheln() {
+        return (await this.vorlagen(false)).map(t => {
+            let bild = '';
+            try {
+                const werte = {};
+                (t.params || []).forEach(p => { werte[p.key] = p.value; });
+                bild = profileThumbnail({ profile: normalizeTemplateResult(t.build(werte)).profile });
+            } catch (e) { /* ohne Bild */ }
+            return { key: t.key, name: t.name, bild };
+        });
+    }
+
+    /**
+     * Profil aus Vorlage: eigene Vorlagen aus dem Speicherordner (Ordner
+     * "Vorlagen", siehe templates/UserTemplates.js) und Vorlagen aus Modulen.
+     * opts: { key (Vorlage gleich wählen), vorher() (nach „Übernehmen“, bevor das
+     * Profil gesetzt wird, z.B. neues Blech anlegen) }. Promise: übernommen?
+     */
+    async openTemplates(opts = {}) {
+        const templates = await this.vorlagen(true);
         if (!templates.length) {
             await this.modal({
                 title: 'Profil aus Vorlage',
-                html: `<p class="info-panel-desc">Es gibt noch keine Vorlagen. So legen Sie eine an: Profil zeichnen, dann <strong>📐 Vorlagen → Aktuelles Profil als Vorlage speichern …</strong> wählen und die Längen und Winkel anhaken, die beim Verwenden veränderbar sein sollen.</p>
+                html: `<p class="info-panel-desc">Es gibt noch keine Vorlagen. So legst du eine an: Profil zeichnen, dann <strong>Mehr → Als Vorlage speichern …</strong> wählen und die Längen und Winkel anhaken, die beim Verwenden veränderbar sein sollen.</p>
                     <p class="opt-note">${escapeHtml(UserTemplates.ortListe())}</p>`,
                 buttons: [{ label: 'OK', value: true, primary: true }]
             });
-            return;
+            return false;
         }
         let remembered = {};
         try { remembered = JSON.parse(localStorage.getItem(TEMPLATE_VALUES_KEY) || '{}') || {}; } catch (e) { remembered = {}; }
-        let current = templates.find(t => t.key === remembered.__last) || templates[0];
+        let current = templates.find(t => t.key === opts.key) || templates.find(t => t.key === remembered.__last) || templates[0];
         let lastResult = null;
         let close = null;
 
@@ -445,12 +465,13 @@ export class ModuleUI {
             },
             beforeClose: (value) => !value || !!lastResult
         });
-        if (!ok || !lastResult) return;
+        if (!ok || !lastResult) return false;
 
         remembered[current.key] = current.template ? valuesToInner(current.template, lastResult.values) : lastResult.values;
         remembered.__last = current.key;
         try { localStorage.setItem(TEMPLATE_VALUES_KEY, JSON.stringify(remembered)); } catch (e) { /* nur Komfort */ }
 
+        if (opts.vorher) opts.vorher(current);
         const app = this.host.app;
         if (lastResult.cutlist && app.cutlist.toJSON().length > 0) {
             const replace = await this.confirm('Stückliste ersetzen?', 'Die Vorlage bringt eigene Stücklisten-Positionen mit. Die bisherige Stückliste wird dabei ersetzt.');
@@ -462,7 +483,8 @@ export class ModuleUI {
         app.setProfile(lastResult.profile, { fit: true });
         if (lastResult.cutlist) app.setCutlist(lastResult.cutlist);
         if (lastResult.project) app.setProject(lastResult.project);
-        this.toast(`Vorlage „${current.name}“ übernommen (Rückgängig: Strg+Z).`);
+        this.toast(opts.vorher ? `Blech aus der Vorlage „${current.name}“ angelegt.` : `Vorlage „${current.name}“ übernommen. Mit Rückgängig kommt das alte Profil zurück.`);
+        return true;
     }
 
     // --- Module verwalten ----------------------------------------------------

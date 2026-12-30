@@ -489,6 +489,6 @@ export function profileThumbnail(data) {
     }).join('');
 
     return `<svg viewBox="${minX - pad} ${minY - pad} ${w + pad * 2} ${h + pad * 2}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <g fill="none" stroke="#2c3e50" stroke-width="2.5" stroke-linecap="round">${lines}</g>
+        <g fill="none" stroke="#1b2224" stroke-width="2.5" stroke-linecap="round">${lines}</g>
     </svg>`;
 }

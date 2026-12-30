@@ -230,7 +230,7 @@ export class ModuleHost {
     async modulesDirInteractive() {
         if (!FolderStorage.isSupported()) throw new Error('Module installieren geht nur mit Ordnerzugriff (Chrome oder Edge, auch als installierte App).');
         const root = await FolderStorage.getRoot();
-        if (!root) throw new Error('Bitte zuerst in den Einstellungen (⚙️ in der Statusleiste) unter „Allgemein“ einen Speicherordner wählen.');
+        if (!root) throw new Error('Bitte zuerst in den Einstellungen (Mehr → Einstellungen) unter „Allgemein“ einen Speicherordner wählen.');
         if (!(await FolderStorage.ensurePermission(root, true))) throw new Error('Kein Zugriff auf den Speicherordner.');
         return FolderStorage.modulesDir(root, true);
     }
@@ -513,6 +513,8 @@ export class ModuleHost {
                         shortName: def.shortName ? String(def.shortName) : null,
                         description: String(def.description || ''),
                         icon: String(def.icon || '📄'),
+                        image: typeof def.image === 'string' ? def.image : '',
+                        tileText: String(def.tileText || ''),
                         mainTab: def.mainTab ? String(def.mainTab) : null,
                         coreTabs: (Array.isArray(def.coreTabs) ? def.coreTabs : ['cutlist']).filter(t => ['profile', 'cutlist', 'zuschnitt', 'vorschau'].includes(t)),
                         hideCutlist: def.hideCutlist === true,

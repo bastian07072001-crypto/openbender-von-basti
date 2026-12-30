@@ -783,43 +783,43 @@ export function anweisungen(schritt, sicht, opt = {}) {
 // --- Stil ---------------------------------------------------------------------
 
 const STIL = `
-.bf { display: grid; grid-template-columns: minmax(300px, 430px) minmax(0, 1fr); gap: 20px; align-items: start; color: #2c3e50; }
+.bf { display: grid; grid-template-columns: minmax(300px, 430px) minmax(0, 1fr); gap: 20px; align-items: start; color: var(--tinte); }
 .bf * { box-sizing: border-box; }
-.bf-karte { background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
-.bf-karte h3 { margin: 0 0 10px; font-size: 1rem; text-transform: uppercase; letter-spacing: .03em; color: #34495e; }
+.bf-karte { background: #fff; border: 1px solid var(--linie-2); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.bf-karte h3 { margin: 0 0 10px; font-size: 1rem; text-transform: uppercase; letter-spacing: .03em; color: var(--tinte); }
 .bf-segment { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.bf-segment button { flex: 1 1 0; min-height: 48px; min-width: 80px; padding: 8px 10px; font-size: 1rem; font-weight: bold; border: 2px solid #ced4da; background: #f8f9fa; color: #495057; border-radius: 8px; cursor: pointer; }
+.bf-segment button { flex: 1 1 0; min-height: 48px; min-width: 80px; padding: 8px 10px; font-size: 1rem; font-weight: bold; border: 2px solid var(--linie); background: var(--flaeche-2); color: var(--text-2); border-radius: 8px; cursor: pointer; }
 .bf-segment button.aktiv { border-color: #e67e22; background: #fdebd0; color: #935116; }
 .bf-svg { width: 100%; height: auto; display: block; background: #fff; font-family: inherit; }
 .bf-profil { max-height: 260px; }
-.bf-hinweis { color: #7f8c8d; font-size: .88rem; margin: 8px 0 0; }
+.bf-hinweis { color: var(--matt); font-size: .88rem; margin: 8px 0 0; }
 .bf-meldung { border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; font-size: 1rem; }
-.bf-meldung.leer { background: #eaf2f8; color: #1f618d; border: 1px solid #aed6f1; }
+.bf-meldung.leer { background: var(--haupt-hell); color: var(--haupt-tief); border: 1px solid var(--linie); }
 .bf-meldung.warnung { background: #fef5e7; color: #935116; border: 1px solid #f8c471; }
 .bf-tabelle-rahmen { overflow-x: auto; margin-top: 10px; }
 .bf-tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.bf-tabelle th, .bf-tabelle td { padding: 10px 6px; text-align: right; border-bottom: 1px solid #eef0f2; white-space: nowrap; }
-.bf-tabelle th { background: #f1f3f5; font-size: .8rem; color: #495057; }
+.bf-tabelle th, .bf-tabelle td { padding: 10px 6px; text-align: right; border-bottom: 1px solid var(--linie-3); white-space: nowrap; }
+.bf-tabelle th { background: var(--flaeche-2); font-size: .8rem; color: var(--text-2); }
 .bf-tabelle td:first-child, .bf-tabelle th:first-child { text-align: center; font-weight: bold; }
 .bf-tabelle td.bf-links, .bf-tabelle th.bf-links { text-align: left; }
 .bf-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.bf-kopf .bf-status { flex: 1 1 200px; color: #495057; }
-.bf-knopf { min-height: 48px; padding: 8px 16px; font-size: 1rem; font-weight: bold; border: 2px solid #ced4da; background: #f8f9fa; color: #2c3e50; border-radius: 8px; cursor: pointer; }
+.bf-kopf .bf-status { flex: 1 1 200px; color: var(--text-2); }
+.bf-knopf { min-height: 48px; padding: 8px 16px; font-size: 1rem; font-weight: bold; border: 2px solid var(--linie); background: var(--flaeche-2); color: var(--tinte); border-radius: 8px; cursor: pointer; }
 .bf-knopf:disabled { opacity: .35; cursor: default; }
-.bf-knopf.bf-druck { border-color: #2471a3; background: #eaf2f8; color: #1f618d; }
+.bf-knopf.bf-druck { border-color: var(--haupt); background: var(--haupt-hell); color: var(--haupt-tief); }
 .bf-schritte { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
-.bf-schritt { background: #fff; border: 1px solid #e3e7eb; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.bf-schritt { background: #fff; border: 1px solid var(--linie-2); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .bf-schritt.kollision { border-color: #c0392b; box-shadow: 0 0 0 1px #c0392b inset; }
 .bf-schritt-kopf { display: flex; align-items: baseline; gap: 10px; }
-.bf-nr { background: #2c3e50; color: #fff; border-radius: 8px; padding: 4px 10px; font-weight: bold; font-size: 1.1rem; }
+.bf-nr { background: var(--kopf); color: #fff; border-radius: 8px; padding: 4px 10px; font-weight: bold; font-size: 1.1rem; }
 .bf-linie { font-weight: bold; font-size: 1.05rem; flex: 1; }
-.bf-grad { font-size: 1.9rem; font-weight: bold; color: #2471a3; line-height: 1; }
-.bf-grad small { display: block; font-size: .72rem; color: #7f8c8d; font-weight: normal; text-align: right; }
-.bf-schritt-svg { border: 1px solid #eef0f2; border-radius: 8px; max-height: 260px; }
+.bf-grad { font-size: 1.9rem; font-weight: bold; color: var(--haupt); line-height: 1; }
+.bf-grad small { display: block; font-size: .72rem; color: var(--matt); font-weight: normal; text-align: right; }
+.bf-schritt-svg { border: 1px solid var(--linie-3); border-radius: 8px; max-height: 260px; }
 .bf-anw { margin: 0; padding-left: 20px; font-size: 1.02rem; }
 .bf-anw li { margin: 3px 0; }
 .bf-marken { display: flex; gap: 6px; flex-wrap: wrap; }
-.bf-marke { border-radius: 999px; padding: 5px 12px; font-weight: bold; font-size: .95rem; background: #eaf2f8; color: #1f618d; }
+.bf-marke { border-radius: 999px; padding: 5px 12px; font-weight: bold; font-size: .95rem; background: var(--haupt-hell); color: var(--haupt-tief); }
 .bf-marke.wenden { background: #fdebd0; color: #935116; }
 .bf-marke.hand { background: #f2f3f4; color: #616a6b; }
 .bf-warn { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -827,7 +827,7 @@ const STIL = `
 .bf-warn li.pruefen { background: #fef5e7; color: #935116; }
 .bf-warn li.kollision { background: #fdedec; color: #922b21; font-weight: bold; }
 .bf-tasten { display: flex; gap: 8px; }
-.bf-tasten button { min-height: 48px; min-width: 56px; font-size: 1.2rem; border: 2px solid #ced4da; background: #f8f9fa; border-radius: 8px; cursor: pointer; color: #2c3e50; }
+.bf-tasten button { min-height: 48px; min-width: 56px; font-size: 1.2rem; border: 2px solid var(--linie); background: var(--flaeche-2); border-radius: 8px; cursor: pointer; color: var(--tinte); }
 .bf-tasten button.bf-lage { flex: 1; font-size: 1rem; font-weight: bold; }
 .bf-tasten button:disabled { opacity: .35; cursor: default; }
 @media (max-width: 1150px) { .bf { grid-template-columns: minmax(0, 1fr); } }
@@ -894,8 +894,8 @@ export default {
 
         const tab = api.ui.addTab({
             id: 'folge',
-            label: '🔢 Biegefolge',
-            shortLabel: '🔢',
+            label: 'Biegefolge',
+            shortLabel: 'Biegen',
             title: 'Biegereihenfolge für die Abkantbank',
             docType: 'profile',
             onShow: () => zeigen()
@@ -1008,7 +1008,7 @@ export default {
             <div class="bf-karte">
                 <h3>Abkantbank</h3>
                 <p>Grösster Biegewinkel: <b>${esc(fmt(max))}°</b>. Darüber: auf ${esc(fmt(max))}° biegen, dann zudrücken oder nachdrücken.</p>
-                <p class="bf-hinweis">Einstellen unter ⚙️ Einstellungen → Allgemein → Winkel. Die Masse der Oberwange fehlen noch. Bis dahin prüft die App nur grob und zeigt Hinweise zum Kontrollieren.</p>
+                <p class="bf-hinweis">Einstellen unter Einstellungen → Allgemein → Winkel. Die Masse der Oberwange fehlen noch. Bis dahin prüft die App nur grob und zeigt Hinweise zum Kontrollieren.</p>
             </div>`;
         }
 
@@ -1045,7 +1045,7 @@ export default {
             <div class="bf-kopf">
                 <span class="bf-status">${esc(status)}</span>
                 <button type="button" class="bf-knopf" data-act="vorschlag"${plan.vonHand || Object.keys(daten.lage).length ? '' : ' disabled'}>Vorschlag wiederherstellen</button>
-                <button type="button" class="bf-knopf bf-druck" data-act="pdf">🖨 Biegefolge als PDF</button>
+                <button type="button" class="bf-knopf bf-druck" data-act="pdf">Biegefolge als PDF</button>
             </div>
             ${kollisionen ? `<div class="bf-meldung warnung">${kollisionen === 1 ? 'Ein Schritt stösst' : `${kollisionen} Schritte stossen`} an die Oberwange. Reihenfolge oder Lage ändern.</div>` : ''}
             <div class="bf-schritte">${karten}</div>`;

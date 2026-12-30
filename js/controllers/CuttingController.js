@@ -448,8 +448,8 @@ export class CuttingController {
             leer.classList.toggle('hidden', !istLeer);
             if (istLeer) {
                 const [titel, text, knopf, tab] = ohneProfil
-                    ? ['Noch kein Profil', 'Zeichne zuerst das Blechprofil – die Abwicklung bestimmt die Breite der Streifen.', '📐 Zum Profil', 'tab-btn-profile']
-                    : ['Noch keine Teile zum Zuschneiden', 'Erfasse in der Stückliste die Positionen mit Länge und Stückzahl, dazu Material und Materialstärke. Dann rechnet der Zuschnitt die beste Rolle oder Tafel.', '📋 Zur Stückliste', 'tab-btn-cutlist'];
+                    ? ['Noch kein Profil', 'Zeichne zuerst das Blechprofil – die Abwicklung bestimmt die Breite der Streifen.', 'Zum Profil', 'tab-btn-profile']
+                    : ['Noch keine Teile zum Zuschneiden', 'Erfasse in der Stückliste die Positionen mit Länge und Stückzahl, dazu Material und Materialstärke. Dann rechnet der Zuschnitt die beste Rolle oder Tafel.', 'Zur Stückliste', 'tab-btn-cutlist'];
                 leer.innerHTML = `<h3>${titel}</h3><p>${text}</p><button type="button" class="btn-primary-touch cut-leer-btn" data-tab="${tab}">${knopf}</button>`;
                 leer.querySelector('button').addEventListener('click', () => {
                     const btn = document.getElementById(tab);
