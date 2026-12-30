@@ -2045,9 +2045,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Daneben tippen schliesst ein offenes Menü, ohne dass die Zeichenfläche den Tipp bekommt
+    const schleier = document.getElementById('menue-schleier');
+    if (schleier) schleier.addEventListener('click', () => {
+        closeMobileMenu();
+        if (templateController) templateController.closeMenu();
+    });
+
     // Tippen ausserhalb schliesst Menü und Optionsfeld
     document.addEventListener('pointerdown', (e) => {
-        if (mobileMenu && !mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !btnMore.contains(e.target)) {
+        if (mobileMenu && !mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !btnMore.contains(e.target) && e.target !== schleier) {
             closeMobileMenu();
         }
         if (statusBar && statusBar.classList.contains('options-open') && !statusBar.contains(e.target)) {

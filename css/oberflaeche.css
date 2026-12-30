@@ -207,6 +207,15 @@ body.ohne-zeichenwerkzeuge #btn-masse {
     font-weight: 500;
 }
 
+.menue-schleier { display: none; }
+
+.mobile-menu:not(.hidden) ~ .menue-schleier {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+}
+
 .mm-teil {
     display: flex;
     flex-direction: column;

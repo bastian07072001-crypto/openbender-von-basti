@@ -38,7 +38,7 @@ export class TemplateController {
             else if (item.dataset.do === 'import') this.importFromFolder();
         });
         document.addEventListener('pointerdown', (e) => {
-            if (!this.menu.classList.contains('hidden') && !this.menu.contains(e.target) && e.target !== this.button) this.closeMenu();
+            if (!this.menu.classList.contains('hidden') && !this.menu.contains(e.target) && e.target !== this.button && e.target.id !== 'menue-schleier') this.closeMenu();
         });
     }
 
