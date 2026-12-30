@@ -47,6 +47,8 @@ Mitgelieferte Beispiele:
 
 - `modules/beispiel/module.js`: Zeigt fast alles, also Tab, Daten, Einstellungen, Menü-Eintrag, CSV-Datei, Zeichnen im Editor und eine PDF-Seite. Das Modul ist standardmässig ausgeschaltet; einschalten unter Mehr → Einstellungen → Module.
 
+- `modules/fensterbank/module.js`: Eigene Dokumentart mit Ausklinkplan. Zeigt, wie eine Zeichnung mit demselben Code als SVG am Bildschirm und im PDF ausgegeben wird.
+
 Im Entwicklungsstand (nicht in jeder veröffentlichten Version enthalten):
 
 - `modules/grundformen/module.js`: Profilvorlagen mit eigener Logik (Winkel mit optionalem Umschlag, U- und Z-Profil, Mauerabdeckung), standardmässig aus. Einfache Vorlagen brauchen kein Modul: Anwender legen sie direkt in der App an (Mehr → Als Vorlage speichern).
